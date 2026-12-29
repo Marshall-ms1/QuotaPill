@@ -1,0 +1,98 @@
+.ai-use-pill {
+    spacing: 2px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background-color: rgba(0, 0, 0, 0.07);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.ai-use-pill-icon {
+    icon-size: 20px;
+}
+
+.ai-use-popover {
+    padding: 8px 8px 6px 8px;
+    spacing: 8px;
+}
+
+.ai-use-grid {
+    spacing: 2px;
+}
+
+.ai-use-row {
+    spacing: 2px;
+}
+
+.ai-use-item-box {
+    spacing: 2px;
+}
+
+.ai-use-provider {
+    border-radius: 14px;
+    padding: 6px 2px 4px 2px;
+    background-color: transparent;
+    border: none;
+}
+
+.ai-use-provider:hover,
+.ai-use-provider:focus {
+    background-color: rgba(0, 0, 0, 0.06);
+}
+
+.ai-use-ring {
+    icon-size: 44px;
+}
+
+.ai-use-value {
+    font-size: 15px;
+    font-weight: bold;
+    color: #1f2229;
+}
+
+.ai-use-value-error {
+    color: #b06600;
+}
+
+.ai-use-name {
+    font-size: 10.5px;
+    color: rgba(31, 34, 41, 0.62);
+}
+
+.ai-use-separator {
+    height: 1px;
+    margin: 1px 6px 0 6px;
+    background-color: rgba(0, 0, 0, 0.1);
+}
+
+.ai-use-actions {
+    spacing: 2px;
+}
+
+.ai-use-action {
+    border-radius: 14px;
+    padding: 6px 4px 4px 4px;
+    background-color: transparent;
+    border: none;
+}
+
+.ai-use-action:hover,
+.ai-use-action:focus {
+    background-color: rgba(0, 0, 0, 0.06);
+}
+
+.ai-use-action-circle {
+    padding: 8px;
+    border-radius: 999px;
+    background-color: rgba(0, 0, 0, 0.07);
+}
+
+.ai-use-action-icon {
+    icon-size: 17px;
+    color: #1f2229;
+}
+
+.ai-use-action-label {
+    font-size: 10px;
+    color: rgba(31, 34, 41, 0.72);
+    margin-top: 4px;
+}

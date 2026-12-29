@@ -1,0 +1,42 @@
+[package]
+name = "ai-use-hud"
+version = "0.1.19"
+description = "A lightweight Tauri HUD for AI coding quotas"
+authors = ["AI Use"]
+edition = "2021"
+rust-version = "1.92"
+
+[lib]
+name = "ai_use_hud_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png", "macos-private-api"] }
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["time", "sync", "process", "macros", "rt-multi-thread", "fs", "net", "io-util"] }
+reqwest = { version = "0.12", features = ["json", "gzip"] }
+futures = "0.3"
+rusqlite = { version = "0.44", features = ["bundled"] }
+png = "0.18"
+aes = "0.8"
+cbc = { version = "0.1", features = ["alloc"] }
+pbkdf2 = "0.12"
+sha1 = "0.10"
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

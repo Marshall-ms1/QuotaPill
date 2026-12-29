@@ -1,0 +1,12 @@
+node_modules
+dist
+src-tauri/target
+src-tauri/gen
+.npm-cache
+.pnpm-store
+.cargo
+.cache
+.research
+.tmp
+*.log
+.DS_Store

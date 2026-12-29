@@ -1,0 +1,59 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "AI Use",
+  "version": "0.1.19",
+  "identifier": "com.aiuse.hud",
+  "build": {
+    "beforeDevCommand": "npm run dev:web",
+    "devUrl": "http://127.0.0.1:5173",
+    "beforeBuildCommand": "npm run build:web",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "macOSPrivateApi": true,
+    "windows": [
+      {
+        "label": "hud",
+        "title": "AI Use HUD",
+        "width": 80,
+        "height": 360,
+        "resizable": true,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "shadow": false,
+        "visible": false,
+        "focus": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; connect-src 'self' ipc: http://ipc.localhost",
+      "devCsp": "default-src 'self' http://127.0.0.1:5173; img-src 'self' data: blob: http://127.0.0.1:5173; style-src 'self' 'unsafe-inline' http://127.0.0.1:5173; font-src 'self' data: http://127.0.0.1:5173; script-src 'self' 'unsafe-inline' 'unsafe-eval' http://127.0.0.1:5173; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:5173 ws://127.0.0.1:5173"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "DeveloperTool",
+    "shortDescription": "AI coding quotas at the edge of your screen",
+    "longDescription": "AI Use is a local-first HUD that shows Claude Code, Codex, Cursor, GitHub Copilot, OpenCode Go and DeepSeek quotas together.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "linux": {
+      "deb": {
+        "files": {
+          "/usr/share/gnome-shell/extensions/ai-use-tray@aiuse.local/metadata.json": "../gnome-extension/ai-use-tray@aiuse.local/metadata.json",
+          "/usr/share/gnome-shell/extensions/ai-use-tray@aiuse.local/extension.js": "../gnome-extension/ai-use-tray@aiuse.local/extension.js",
+          "/usr/share/gnome-shell/extensions/ai-use-tray@aiuse.local/stylesheet-dark.css": "../gnome-extension/ai-use-tray@aiuse.local/stylesheet-dark.css",
+          "/usr/share/gnome-shell/extensions/ai-use-tray@aiuse.local/stylesheet-light.css": "../gnome-extension/ai-use-tray@aiuse.local/stylesheet-light.css"
+        }
+      }
+    }
+  }
+}
