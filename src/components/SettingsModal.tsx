@@ -581,7 +581,7 @@ export function SettingsModal({ data, initialProviderId, onClose }: SettingsModa
                       <div className="pref-title">在任务栏显示的模型</div>
                       <div className="pref-desc">
                         关闭后该平台不在任务栏与托盘面板显示；总览和侧边 HUD 不受影响。
-                        全部关闭时保留一个 AI Use 入口。
+                        全部关闭时保留一个 QuotaPill 入口。
                       </div>
                     </div>
                     <div
@@ -626,7 +626,7 @@ export function SettingsModal({ data, initialProviderId, onClose }: SettingsModa
                       </div>
                       <div className="pref-desc">
                         开启后把所选模型合并成顶栏一个胶囊，点击展开环形额度面板。需要随安装包提供的
-                        AI Use Tray（GNOME）扩展，首次启用后需注销并重新登录；未启用时自动退回分别显示。
+                        QuotaPill Tray（GNOME）扩展，首次启用后需注销并重新登录；未启用时自动退回分别显示。
                       </div>
                     </div>
                     <Toggle
@@ -767,7 +767,7 @@ export function SettingsModal({ data, initialProviderId, onClose }: SettingsModa
                 <div className="about-brand">
                   <AppMark size={54} />
                   <div>
-                    <div className="about-name">AI Use</div>
+                    <div className="about-name">QuotaPill</div>
                     <div className="about-desc">Quota HUD · 版本 {data.appVersion}</div>
                   </div>
                 </div>

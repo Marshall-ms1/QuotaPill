@@ -29,7 +29,7 @@ export function Titlebar({ data, onOpenSettings }: TitlebarProps) {
         <div className="brand" data-tauri-drag-region="">
           <AppMark size={25} />
           <span className="brand-word" data-tauri-drag-region="">
-            AI Use
+            QuotaPill
           </span>
           <span className="brand-tag" data-tauri-drag-region="">
             QUOTA HUD

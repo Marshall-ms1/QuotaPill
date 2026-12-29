@@ -1,7 +1,7 @@
 {
   "uuid": "ai-use-tray@aiuse.local",
-  "name": "AI Use Tray",
-  "description": "Grouped quota pill and ring dashboard for AI Use HUD in the GNOME top bar.",
+  "name": "QuotaPill Tray",
+  "description": "Grouped quota pill and ring dashboard for QuotaPill in the GNOME top bar.",
   "shell-version": ["48", "49", "50"],
-  "version": 1
+  "version": 2
 }

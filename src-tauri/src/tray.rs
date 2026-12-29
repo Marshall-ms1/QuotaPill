@@ -114,18 +114,18 @@ pub fn visible_providers(payload: &SnapshotPayload) -> Vec<&ProviderSnapshot> {
 
 pub fn tooltip_text(payload: &SnapshotPayload) -> String {
     if payload.settings.demo_mode {
-        return "AI Use · 演示模式（不请求平台接口）".into();
+        return "QuotaPill · 演示模式（不请求平台接口）".into();
     }
     let configured = configured_providers(payload);
     let providers = visible_providers(payload);
     if providers.is_empty() {
         return if configured.is_empty() {
-            "AI Use · 尚未连接任何平台".into()
+            "QuotaPill · 尚未连接任何平台".into()
         } else {
-            "AI Use · 任务栏未显示任何平台".into()
+            "QuotaPill · 任务栏未显示任何平台".into()
         };
     }
-    let mut lines = vec!["AI Use".to_string()];
+    let mut lines = vec!["QuotaPill".to_string()];
     lines.extend(providers.iter().map(|provider| provider_text(provider)));
     lines.join("\n")
 }
@@ -138,7 +138,7 @@ pub fn short_name(provider_id: &str) -> &'static str {
         "copilot" => "Copilot",
         "opencode-go" => "OpenCode",
         "deepseek" => "DeepSeek",
-        _ => "AI Use",
+        _ => "QuotaPill",
     }
 }
 
@@ -284,8 +284,8 @@ fn fallback_state_provider(payload: &SnapshotPayload) -> TrayStateProvider {
     };
     TrayStateProvider {
         id: "ai".into(),
-        name: "AI Use".into(),
-        short_name: "AI Use".into(),
+        name: "QuotaPill".into(),
+        short_name: "QuotaPill".into(),
         value_text: value_text.into(),
         status: "ok".into(),
         icon: icon_png_base64(&spec),
@@ -582,7 +582,7 @@ fn icon_png_base64(spec: &TrayIconSpec) -> String {
             .write_header()
             .and_then(|mut writer| writer.write_image_data(&pixels));
         if let Err(error) = result {
-            eprintln!("AI Use: could not encode tray icon: {error}");
+            eprintln!("QuotaPill: could not encode tray icon: {error}");
             return String::new();
         }
     }
@@ -641,7 +641,7 @@ pub fn build_menu(app: &AppHandle, payload: &SnapshotPayload) -> tauri::Result<M
     };
     let toggle = MenuItem::with_id(app, "toggle_hud", toggle_label, true, None::<&str>)?;
     let quit_separator = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, "quit", "退出 AI Use", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "退出 QuotaPill", true, None::<&str>)?;
 
     let mut items: Vec<&dyn IsMenuItem<Wry>> = Vec::new();
     for item in &provider_items {
@@ -770,7 +770,7 @@ mod tests {
         assert_eq!(state.providers[0].value_text, "78%");
         assert_eq!(state.providers[1].short_name, "DeepSeek");
         assert_eq!(state.providers[1].value_text, "¥8.85");
-        assert_eq!(state.fallback.short_name, "AI Use");
+        assert_eq!(state.fallback.short_name, "QuotaPill");
         let icon = base64::engine::general_purpose::STANDARD
             .decode(&state.providers[0].icon)
             .expect("state icon should be base64");
@@ -841,7 +841,7 @@ mod tests {
             ..percent_provider("mystery", "#C7D2FE", 100.0)
         };
         assert_eq!(compact_value(&unknown), "—");
-        assert_eq!(short_name("mystery"), "AI Use");
+        assert_eq!(short_name("mystery"), "QuotaPill");
     }
 
     #[test]

@@ -1,8 +1,8 @@
 [package]
 name = "ai-use-hud"
-version = "0.1.19"
-description = "A lightweight Tauri HUD for AI coding quotas"
-authors = ["AI Use"]
+version = "0.1.20"
+description = "QuotaPill — a lightweight Tauri HUD for AI coding quotas"
+authors = ["QuotaPill"]
 edition = "2021"
 rust-version = "1.92"
 

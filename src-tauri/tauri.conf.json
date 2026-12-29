@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "AI Use",
-  "version": "0.1.19",
+  "version": "0.1.20",
   "identifier": "com.aiuse.hud",
   "build": {
     "beforeDevCommand": "npm run dev:web",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "hud",
-        "title": "AI Use HUD",
+        "title": "QuotaPill HUD",
         "width": 80,
         "height": 360,
         "resizable": true,
@@ -37,7 +37,7 @@
     "targets": "all",
     "category": "DeveloperTool",
     "shortDescription": "AI coding quotas at the edge of your screen",
-    "longDescription": "AI Use is a local-first HUD that shows Claude Code, Codex, Cursor, GitHub Copilot, OpenCode Go and DeepSeek quotas together.",
+    "longDescription": "QuotaPill is a local-first HUD that shows Claude Code, Codex, Cursor, GitHub Copilot, OpenCode Go and DeepSeek quotas together.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -47,6 +47,7 @@
     ],
     "linux": {
       "deb": {
+        "desktopTemplate": "quotapill.desktop.hbs",
         "files": {
           "/usr/share/gnome-shell/extensions/ai-use-tray@aiuse.local/metadata.json": "../gnome-extension/ai-use-tray@aiuse.local/metadata.json",
           "/usr/share/gnome-shell/extensions/ai-use-tray@aiuse.local/extension.js": "../gnome-extension/ai-use-tray@aiuse.local/extension.js",

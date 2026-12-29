@@ -1,11 +1,16 @@
-# AI Use · Quota HUD
+# QuotaPill · 额度胶囊
 
-把 Claude Code、Codex、Cursor、GitHub Copilot、OpenCode Go 和 DeepSeek 的剩余额度，
-收进一条贴在屏幕边缘的圆环 HUD。
+QuotaPill 把 Claude Code、Codex、Cursor、GitHub Copilot、OpenCode Go 和 DeepSeek 的剩余额度，
+收进一条贴在屏幕边缘的圆环 HUD，并可在 GNOME 顶栏合并为一个胶囊。
 
 **Tauri 2 + Rust + React**，本地读取凭据，请求直达官方接口；没有账号体系，没有中转服务器，没有遥测。
 
-![AI Use HUD 毛玻璃桌面效果](docs/screenshots/desktop-detail.png)
+> **更名说明**：项目原名为 AI Use（仓库 `AI-Use`），现更名为 **QuotaPill**（额度胶囊）。
+> 为兼容已有安装，内部可执行文件 `ai-use-hud`、Debian 包名 `ai-use`、数据目录 `com.aiuse.hud`、
+> 缓存目录 `com.aiuse.hud`、GNOME 扩展 UUID `ai-use-tray@aiuse.local` 和 `AI_USE_*` 环境变量保持不变；
+> 界面、托盘、启动器、扩展显示名和文档统一使用 QuotaPill。
+
+![QuotaPill HUD 毛玻璃桌面效果](docs/screenshots/desktop-detail.png)
 
 > 上图是 v0.1.18 真实 Tauri HUD 窗口在 X11 测试合成器中的截图，背景为生成的示意桌面（左侧终端、右侧文档），
 > 界面本身未做后期修饰。截图中的额度数字来自**演示模式**；GNOME 50 不提供应用窗口背景模糊，
@@ -33,15 +38,15 @@
 - **总览窗口**：所有平台卡片、最低剩余、下一次重置、平均剩余、HUD 停靠位置和设置入口；
   顶部栏固定为独立行，只有下方内容区滚动，因此滚动时标题栏不会移动或抖动。
 - **任务栏额度与模型选择**：可在 设置 → HUD 与刷新 → 在任务栏显示的模型 中勾选要显示在顶栏的模型；
-  关闭某个平台不会影响总览和侧边 HUD。没有任何已选 / 已授权平台时会保留一个 `AI Use` 入口。
-- **合并胶囊与环形额度面板**：启用随安装包提供的 GNOME 扩展 `AI Use Tray` 后（首次需注销并重新登录），
+  关闭某个平台不会影响总览和侧边 HUD。没有任何已选 / 已授权平台时会保留一个 `QuotaPill` 入口。
+- **合并胶囊与环形额度面板**：启用随安装包提供的 GNOME 扩展 `QuotaPill Tray` 后（首次需注销并重新登录），
   所选模型默认合并为顶栏的一个胶囊（聚合显示各自的小圆环）；点击胶囊展开环形额度面板，
   每个模型是一圈进度圆环包住图标，下方显示剩余比例（余额类显示金额）与简称，读取异常显示“异常”。
   面板底部提供总览 / 刷新 / 隐藏或显示 HUD / 退出四个按钮，点击模型打开总览。
   未启用扩展、关闭“合并为一组”或非 GNOME 桌面时，自动退回每个平台一个独立托盘图标，
   点击图标仍打开包含所选平台的文字托盘菜单。
 - **单实例**：关闭总览窗口后程序仍在后台维持 HUD 和托盘；再次点击启动器只会唤出已有实例的总览，
-  不会再叠加一套 HUD、托盘图标或配额刷新。需要彻底退出时使用托盘菜单的“退出 AI Use”。
+  不会再叠加一套 HUD、托盘图标或配额刷新。需要彻底退出时使用托盘菜单的“退出 QuotaPill”。
 - **快速启动**：程序启动时先显示上一次保存的额度快照（`snapshot.json`），各平台刷新在后台进行；
   首次没有缓存时会显示明确的加载界面，而不是空白窗口，刷新完成后再自动填入。
 - **演示模式**：一键切换到 6 个平台的模拟数据，不请求任何平台接口。
@@ -137,7 +142,7 @@ CARGO_HOME="$PWD/.cargo" npm run app:dev
 
 Linux 上没有系统托盘（例如未安装 AppIndicator 扩展的 GNOME）时，仍然可以使用 HUD 上的设置图标重新打开总览；
 总览窗口的关闭按钮会关闭总览，但不会退出应用——HUD 和托盘继续运行，下次可以从 HUD 的设置图标或托盘菜单重新打开。
-退出请用托盘菜单的“退出 AI Use”。总览窗口采用按需创建：开机自启动时只加载 HUD，第一次打开总览或设置时才创建总览 WebView。
+退出请用托盘菜单的“退出 QuotaPill”。总览窗口采用按需创建：开机自启动时只加载 HUD，第一次打开总览或设置时才创建总览 WebView。
 
 在 Wayland 桌面上，原生 Wayland 不允许客户端自己设置窗口坐标，因此会禁用吸边定位。
 如果同时存在 XWayland（GNOME / KDE 的常见情况），程序会默认使用 `GDK_BACKEND=x11`，
@@ -150,13 +155,13 @@ Debian 安装包会把 `ai-use-tray@aiuse.local` 安装到 `/usr/share/gnome-she
 GNOME 50（Wayland）无法在不重启 Shell 的情况下加载新扩展，因此首次启用需要：
 
 ```bash
-# 安装 0.1.19 后，确认扩展已被启用；已经启用过可跳过
+# 安装 0.1.20 后，确认扩展已被启用；已经启用过可跳过
 gnome-extensions enable ai-use-tray@aiuse.local
-# 注销并重新登录一次，让 GNOME Shell 加载扩展；随后启动 AI Use
+# 注销并重新登录一次，让 GNOME Shell 加载扩展；随后启动 QuotaPill
 ```
 
 如果登录前执行 `gnome-extensions enable` 提示未找到扩展，可以先注销并重新登录，
-再在“扩展”应用中打开 **AI Use Tray**（或再次执行上面的命令）。
+再在“扩展”应用中打开 **QuotaPill Tray**（或再次执行上面的命令）。
 扩展启用后会读取应用写入本地缓存的状态文件并显示合并胶囊；应用检测到扩展后会自动隐藏自己的独立托盘图标，
 写入状态文件与托盘扩展的 IPC 均只在本机、当前用户范围内。扩展只显示额度与触发动作，不读取任何令牌。
 非 GNOME 桌面或关闭“合并为一组”时保持原来的独立托盘图标；任务栏模型选择仍然生效。
@@ -168,7 +173,7 @@ gnome-extensions enable ai-use-tray@aiuse.local
 | 项目 | 大小 / 占用 |
 | --- | --- |
 | Rust 可执行文件 | **7.63 MiB**（8,004,208 字节） |
-| Debian 安装包（`release/AI-Use_0.1.19_amd64.deb`） | **4.03 MiB**（4,223,574 字节，dpkg 安装后约 8.0 MiB） |
+| Debian 安装包（`release/QuotaPill_0.1.20_amd64.deb`） | **4.03 MiB**（4,223,328 字节，dpkg 安装后约 8.0 MiB） |
 | 前端资源（含字体） | 约 1.17 MiB（JS 302 KiB / gzip 95 KiB，CSS 49 KiB / gzip 11 KiB） |
 | 仅 HUD 常驻（`--autostart`，总览尚未创建） | 全部进程 **PSS 合计约 157 MiB** |
 | HUD + 总览同时打开 | 全部进程 **PSS 合计约 301 MiB** |
@@ -276,11 +281,18 @@ gnome-extensions enable ai-use-tray@aiuse.local
 > 后续版本可评估。
 >
 > **v0.1.19 的分组任务栏与任务栏模型选择**：新增设置“在任务栏显示的模型”和“合并为一组”，
-> 默认合并。随安装包新增 GNOME Shell 扩展 `AI Use Tray`：在顶栏把所选模型合并为一个胶囊，
+> 默认合并。随安装包新增 GNOME Shell 扩展 `QuotaPill Tray`：在顶栏把所选模型合并为一个胶囊，
 > 点击展开环形额度面板（每个模型一圈进度环包住图标，下方显示百分比或余额金额与简称，
 > 底部提供总览 / 刷新 / 隐藏 HUD / 退出按钮）。扩展通过本地状态文件与用户私有 Unix socket
 > 与主程序同步；未启用扩展或关闭合并时自动回退到原来的独立托盘图标与文字菜单。
 > 首次安装扩展后需注销并重新登录一次，GNOME 50 的 Wayland 会话无法热加载新扩展。
+>
+> **v0.1.20 的品牌更名**：项目由 AI Use 更名为 **QuotaPill**（额度胶囊），GitHub 仓库更名为
+> `Marshall-ms1/QuotaPill`；更新 README、界面品牌、托盘提示与菜单、窗口标题、应用启动器显示名
+> （`Name=QuotaPill`）以及 GNOME 扩展显示名（`QuotaPill Tray`）。为兼容已有安装，内部可执行文件
+> `ai-use-hud`、Debian 包名 `ai-use`、数据目录 `com.aiuse.hud` 与扩展 UUID `ai-use-tray@aiuse.local`
+> 保持不变；功能、配置和升级路径不变。界面截图已重新生成，34 个 Rust 测试、`npm run interaction`
+> 与 `npm run visual` 全部通过。
 
 ## 隐私与安全
 
@@ -425,7 +437,7 @@ docs/screenshots/           浏览器预览和真实 Tauri HUD / GNOME 顶栏截
   30 个 Rust 测试全部通过。测试截图见上方「毛玻璃 HUD」。
 - v0.1.19 在隔离的 headless GNOME 50 Shell 中加载真实的 `ai-use-tray@aiuse.local` 扩展并截屏验证：
   6 个模型在顶栏合并为一个胶囊，展开后为 3×2 环形额度面板；另验证了 3 个模型（含读取异常）、
-  全部隐藏时的 `AI Use` 兜底、深色 / 浅色两种主题，以及扩展启用 / 停用时通过本地 socket 发送
+  全部隐藏时的 `QuotaPill` 兜底、深色 / 浅色两种主题，以及扩展启用 / 停用时通过本地 socket 发送
   `tray-sync`；运行中原子更新状态文件后面板数值即时刷新（9% → 55%），把 `grouped` 改为
   `false` 后胶囊与面板自动隐藏。真实 Tauri 进程验证了扩展标记识别、`tray-state.json` 生成（`600` 权限）与
   `open / refresh / toggle-hud / tray-sync / quit` 的 IPC 行为；交互测试新增任务栏设置断言。
@@ -452,9 +464,9 @@ docs/screenshots/           浏览器预览和真实 Tauri HUD / GNOME 顶栏截
   轻微透字。可在 设置 → HUD 与刷新 → 毛玻璃 HUD 关闭并恢复实色。KDE KWin 等合成器的原生模糊区域
   尚未接入。
 - **GNOME 托盘**：独立托盘图标需要 AppIndicator / StatusNotifier 支持（通常是一个 GNOME 扩展）；
-  分组胶囊与环形面板需要随包提供的 `AI Use Tray` 扩展（GNOME 48–50，已在 GNOME 50.1 验证）。
+  分组胶囊与环形面板需要随包提供的 `QuotaPill Tray` 扩展（GNOME 48–50，已在 GNOME 50.1 验证）。
   首次安装后需注销并重新登录一次，否则会自动回退到独立托盘图标；扩展不适用于 KDE 等其他桌面。
-  分组只合并 AI Use 自己的模型图标，其他应用的托盘图标仍由各自应用显示。
+  分组只合并 QuotaPill 自己的模型图标，其他应用的托盘图标仍由各自应用显示。
   如果日志中出现 `Failed to acquire org.kde.StatusNotifierWatcher`，说明旧的
   `indicator-application` 服务正在和 GNOME 的 AppIndicator 扩展争抢同一个托盘总线名；
   新注册的托盘图标（包括本应用）可能不会出现在顶栏。可以先确认：
@@ -477,13 +489,15 @@ docs/screenshots/           浏览器预览和真实 Tauri HUD / GNOME 顶栏截
 
   不需要卸载任何系统包；这只影响旧的 `indicator-application` 托盘服务。若不想立即重载扩展，
   也可以在执行前三行后注销并重新登录。
-- 这是 v0.1.19：目前每个平台一个账号，不支持同时管理多个账号；本版新增任务栏模型选择、
-  基于随包 GNOME 扩展的顶栏合并胶囊和环形额度面板（圆环 + 模型图标 + 下方比例/金额），
-  以及总览 / 刷新 / 隐藏 HUD / 退出四个图标按钮；未启用扩展时自动回退为独立图标与文字菜单。
-  同时保留 v0.1.18 的毛玻璃 HUD、v0.1.17 的 Copilot 系统钥匙串自动登录与令牌回退、
-  v0.1.16 的悬停收起兜底、v0.1.15 的固定窗口与点击穿透（点击打开、关闭或切换详情不再移动、
-  缩放或隐藏窗口）、v0.1.12 的原子窗口几何、v0.1.11 的胶囊圆角、v0.1.10 的圆环水平居中
-  和 v0.1.13–14 的回退过渡修复。
+- 这是 v0.1.20：目前每个平台一个账号，不支持同时管理多个账号；本版将项目品牌从 AI Use 更名为
+  **QuotaPill**（额度胶囊），更新 README、界面与托盘文案、窗口标题、启动器显示名（`QuotaPill`）
+  和 GNOME 扩展显示名（`QuotaPill Tray`）。为兼容已有安装，内部可执行文件 `ai-use-hud`、Debian 包名
+  `ai-use`、数据目录 `com.aiuse.hud`、缓存目录 `com.aiuse.hud` 与扩展 UUID `ai-use-tray@aiuse.local`
+  保持不变；功能与配置不变。
+  同时保留 v0.1.19 的任务栏模型选择、合并胶囊与环形额度面板、v0.1.18 的毛玻璃 HUD、
+  v0.1.17 的 Copilot 系统钥匙串自动登录与令牌回退、v0.1.16 的悬停收起兜底、
+  v0.1.15 的固定窗口与点击穿透（点击打开、关闭或切换详情不再移动、缩放或隐藏窗口）、
+  v0.1.12 的原子窗口几何、v0.1.11 的胶囊圆角、v0.1.10 的圆环水平居中和 v0.1.13–14 的回退过渡修复。
   固定标题栏 + 独立滚动区、启动快照、单实例保护、多平台托盘、侧边栏显示控制、
   单平台 / 整列模式、整屏居中和 v0.1.1 的软件渲染性能修复继续保留。
 

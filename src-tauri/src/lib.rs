@@ -38,7 +38,7 @@ fn ensure_dashboard(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         return Ok(window);
     }
     WebviewWindowBuilder::new(app, "dashboard", WebviewUrl::App("index.html".into()))
-        .title("AI Use")
+        .title("QuotaPill")
         .inner_size(1280.0, 860.0)
         .min_inner_size(1040.0, 700.0)
         .resizable(true)
@@ -57,7 +57,7 @@ fn show_dashboard(app: &AppHandle) {
             let _ = window.unminimize();
             let _ = window.set_focus();
         }
-        Err(error) => eprintln!("AI Use: could not open the dashboard window: {error}"),
+        Err(error) => eprintln!("QuotaPill: could not open the dashboard window: {error}"),
     }
 }
 
@@ -271,7 +271,7 @@ async fn hud_resize(
         geometry.height = height;
     }
     if std::env::var("AI_USE_DEBUG").ok().as_deref() == Some("1") {
-        eprintln!("AI Use hud_resize: {width}x{height}");
+        eprintln!("QuotaPill hud_resize: {width}x{height}");
     }
     if hud::uses_fixed_layout(&window) {
         return Ok(());
@@ -424,7 +424,7 @@ fn handle_tray_menu_event(app: &AppHandle, event: MenuEvent) {
 
 fn update_trays(app: &AppHandle, payload: &SnapshotPayload) {
     if let Err(error) = sync_trays(app, payload) {
-        eprintln!("AI Use: tray icons are unavailable: {error}");
+        eprintln!("QuotaPill: tray icons are unavailable: {error}");
     }
 }
 
@@ -435,7 +435,7 @@ fn sync_trays(app: &AppHandle, payload: &SnapshotPayload) -> tauri::Result<()> {
     let extension_active = tray::extension_active();
     if extension_active {
         if let Err(error) = tray::write_state(payload) {
-            eprintln!("AI Use: could not write grouped tray state: {error}");
+            eprintln!("QuotaPill: could not write grouped tray state: {error}");
         }
     }
     let desired = tray::desired_tray_icons(payload, extension_active);
@@ -511,7 +511,7 @@ pub fn run() {
                 .map(std::path::PathBuf::from)
                 .unwrap_or(app.path().app_config_dir()?);
             let http = Client::builder()
-                .user_agent("AI-Use-HUD/0.1")
+                .user_agent("QuotaPill-HUD/0.1")
                 .timeout(Duration::from_secs(20))
                 .build()?;
             let state = AppState::new(http, config_dir);
@@ -595,5 +595,5 @@ pub fn run() {
             take_pending_settings
         ])
         .run(tauri::generate_context!())
-        .expect("error while running AI Use");
+        .expect("error while running QuotaPill");
 }

@@ -111,7 +111,7 @@ fn log_hud_geometry(
     }
     if let (Ok(size), Ok(position)) = (window.outer_size(), window.outer_position()) {
         eprintln!(
-            "AI Use geometry: edge={edge} offset={offset:.3} requested={width}x{height} scale={scale} actual={}x{} at {},{}",
+            "QuotaPill geometry: edge={edge} offset={offset:.3} requested={width}x{height} scale={scale} actual={}x{} at {},{}",
             size.width, size.height, position.x, position.y
         );
     }
@@ -246,7 +246,7 @@ pub fn cursor_over_rect(
         && cursor.y < top + height * scale;
     if std::env::var("AI_USE_DEBUG").ok().as_deref() == Some("1") {
         eprintln!(
-            "AI Use hover probe: rect=({x:.1},{y:.1},{width:.1},{height:.1}) scale={scale} cursor=({:.1},{:.1}) window=({},{}) inside={inside}",
+            "QuotaPill hover probe: rect=({x:.1},{y:.1},{width:.1},{height:.1}) scale={scale} cursor=({:.1},{:.1}) window=({},{}) inside={inside}",
             cursor.x, cursor.y, position.x, position.y
         );
     }

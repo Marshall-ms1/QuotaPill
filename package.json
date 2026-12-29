@@ -1,8 +1,8 @@
 {
   "name": "ai-use-hud",
-  "productName": "AI Use",
-  "version": "0.1.19",
-  "description": "A lightweight Tauri HUD that keeps AI coding quotas at the edge of your screen.",
+  "productName": "QuotaPill",
+  "version": "0.1.20",
+  "description": "QuotaPill — a lightweight Tauri HUD that keeps AI coding quotas at the edge of your screen.",
   "private": true,
   "type": "module",
   "main": "electron/main.mjs",

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capabilities for the AI Use HUD and dashboard windows",
+  "description": "Capabilities for the QuotaPill HUD and dashboard windows",
   "windows": ["hud", "dashboard"],
   "permissions": [
     "core:default",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the AI Use app icon with Pillow (no external network assets)."""
+"""Generate the QuotaPill app icon with Pillow (no external network assets)."""
 
 from __future__ import annotations
 

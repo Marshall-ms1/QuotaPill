@@ -118,7 +118,7 @@ export default class AiUseTrayExtension extends Extension {
     }
 
     _buildUi() {
-        this._button = new PanelMenu.Button(0.5, 'AI Use', false);
+        this._button = new PanelMenu.Button(0.5, 'QuotaPill', false);
         this._button.add_style_class_name('ai-use-tray-button');
 
         this._pill = new St.BoxLayout({
@@ -148,7 +148,7 @@ export default class AiUseTrayExtension extends Extension {
             });
             GLib.file_set_contents(markerPath(), marker);
         } catch (error) {
-            logError(error, 'AI Use Tray: could not write extension marker');
+            logError(error, 'QuotaPill Tray: could not write extension marker');
         }
     }
 
@@ -175,7 +175,7 @@ export default class AiUseTrayExtension extends Extension {
                     this._queueStateLoad();
             });
         } catch (error) {
-            logError(error, 'AI Use Tray: could not watch tray state');
+            logError(error, 'QuotaPill Tray: could not watch tray state');
         }
     }
 
@@ -235,11 +235,11 @@ export default class AiUseTrayExtension extends Extension {
             ? state.providers
             : (state.fallback ? [state.fallback] : []);
         const summary = entries
-            .map(item => `${item.name ?? item.shortName ?? 'AI Use'} ${item.valueText ?? ''}`.trim())
+            .map(item => `${item.name ?? item.shortName ?? 'QuotaPill'} ${item.valueText ?? ''}`.trim())
             .join(' · ');
         this._button.accessible_name = summary
-            ? `AI Use · ${summary}`
-            : 'AI Use';
+            ? `QuotaPill · ${summary}`
+            : 'QuotaPill';
         this._refreshPill(entries);
         this._refreshPopover(entries, state);
     }
@@ -331,7 +331,7 @@ export default class AiUseTrayExtension extends Extension {
             x_align: Clutter.ActorAlign.CENTER,
         }));
         content.add_child(new St.Label({
-            text: item.shortName ?? item.name ?? 'AI Use',
+            text: item.shortName ?? item.name ?? 'QuotaPill',
             style_class: 'ai-use-name',
             x_align: Clutter.ActorAlign.CENTER,
         }));
@@ -344,7 +344,7 @@ export default class AiUseTrayExtension extends Extension {
             width: ITEM_WIDTH,
             child: content,
             accessible_name:
-                `${item.name ?? item.shortName ?? 'AI Use'} ${item.valueText ?? ''}`.trim(),
+                `${item.name ?? item.shortName ?? 'QuotaPill'} ${item.valueText ?? ''}`.trim(),
         });
         button.connect('clicked', () => {
             this._sendCommand('open');
@@ -399,7 +399,7 @@ export default class AiUseTrayExtension extends Extension {
                 return null;
             return Gio.BytesIcon.new(new GLib.Bytes(raw));
         } catch (error) {
-            logError(error, 'AI Use Tray: invalid provider icon');
+            logError(error, 'QuotaPill Tray: invalid provider icon');
             return null;
         }
     }

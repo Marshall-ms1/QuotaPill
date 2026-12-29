@@ -369,7 +369,7 @@ pub async fn fetch(client: &Client, manual_token: Option<&str>) -> ProviderSnaps
         let headers = vec![
             ("Authorization", format!("{scheme} {}", credential.token)),
             ("X-GitHub-Api-Version", "2022-11-28".to_string()),
-            ("User-Agent", "AI-Use-HUD".to_string()),
+            ("User-Agent", "QuotaPill-HUD".to_string()),
         ];
         request_json(client, Method::GET, USAGE_URL, headers, None)
     };

@@ -31,7 +31,7 @@ pub fn spawn(app: AppHandle) {
         let path = socket_path();
         if let Some(parent) = path.parent() {
             if let Err(error) = std::fs::create_dir_all(parent) {
-                eprintln!("AI Use: could not create tray IPC directory: {error}");
+                eprintln!("QuotaPill: could not create tray IPC directory: {error}");
                 return;
             }
             #[cfg(unix)]
@@ -44,7 +44,7 @@ pub fn spawn(app: AppHandle) {
         let listener = match UnixListener::bind(&path) {
             Ok(listener) => listener,
             Err(error) => {
-                eprintln!("AI Use: could not bind tray IPC socket: {error}");
+                eprintln!("QuotaPill: could not bind tray IPC socket: {error}");
                 return;
             }
         };
@@ -71,7 +71,7 @@ pub fn spawn(app: AppHandle) {
                     });
                 }
                 Err(error) => {
-                    eprintln!("AI Use: tray IPC listener stopped: {error}");
+                    eprintln!("QuotaPill: tray IPC listener stopped: {error}");
                     break;
                 }
             }
