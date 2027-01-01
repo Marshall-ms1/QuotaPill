@@ -163,7 +163,7 @@ export function Dashboard({ data, onOpenSettings }: DashboardProps) {
             <div className="stat-icon violet">
               <Layers size={17} />
             </div>
-            <div className="stat-label">已连接平台</div>
+            <div className="stat-label">已连接平台 / 账号</div>
             <div className="stat-value">
               {connected.length}
               <small> / {providers.length}</small>

@@ -46,6 +46,17 @@ try {
   await page.waitForTimeout(500)
 
   assert.equal(
+    await page.locator('.provider-card[data-provider="opencode-go"]').count(),
+    1,
+    'the dashboard should show the default OpenCode account',
+  )
+  assert.equal(
+    await page.locator('.provider-card[data-provider="opencode-go-2"]').count(),
+    1,
+    'the dashboard should show the second OpenCode account as its own card',
+  )
+
+  assert.equal(
     await page.locator('.hud-floating .hud-frame.is-glass').count(),
     1,
     'the HUD should use the glass treatment by default',
@@ -154,7 +165,7 @@ try {
   await page.waitForTimeout(250)
   assert.equal(
     await page.locator('.hud-floating .hud-item').count(),
-    2,
+    3,
     'clicking the compact ring should reveal the full provider column',
   )
   assert.equal(await page.locator('.hud-detail').count(), 0)
@@ -178,6 +189,27 @@ try {
   // Taskbar model selection and grouped-mode settings persist in the preview.
   await page.locator('.titlebar-tab', { hasText: '凭据与设置' }).click()
   await page.waitForSelector('.settings-modal')
+  assert.equal(
+    await page.locator('#cred-opencode-go-2').count(),
+    1,
+    'settings should list extra OpenCode accounts individually',
+  )
+  await page.locator('#cred-opencode-go .cred-summary').click()
+  await page.waitForTimeout(250)
+  assert.equal(
+    await page.locator('#cred-opencode-go-add').count(),
+    1,
+    'settings should offer an add-account panel for OpenCode',
+  )
+  await page.locator('#cred-opencode-go-2 .cred-summary').click()
+  await page.waitForTimeout(250)
+  assert.equal(
+    await page.locator('#label-opencode-go-2').inputValue(),
+    '备用账号',
+    'the extra OpenCode account should expose its saved label',
+  )
+  await page.locator('#cred-opencode-go-2 .cred-summary').click()
+  await page.waitForTimeout(150)
   await page.locator('.modal-tabs button').nth(1).click()
   await page.waitForTimeout(250)
   const trayRow = page.locator('.pref-row', { hasText: '在任务栏显示的模型' })
@@ -215,7 +247,7 @@ try {
   assert.equal(storedTray.trayGrouped, true, 'grouping should turn back on')
 
   console.log(
-    'interaction check passed: hover, detail, drag-snap center, drawer, compact column, provider mask, taskbar settings',
+    'interaction check passed: hover, detail, drag-snap center, drawer, compact column, provider mask, OpenCode accounts, taskbar settings',
   )
 } catch (error) {
   console.error(error)

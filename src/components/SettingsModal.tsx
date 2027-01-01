@@ -13,6 +13,7 @@ import {
   PanelLeft,
   PanelRight,
   PanelTop,
+  Plus,
   Save,
   ShieldCheck,
   SlidersHorizontal,
@@ -23,8 +24,14 @@ import {
 
 import * as bridge from '../bridge'
 import type { AiUseData } from '../hooks/useAiUseData'
-import type { HudEdge, ProviderId, ProviderSnapshot } from '../types'
-import { PROVIDER_CATALOG } from '../lib/catalog'
+import type { BaseProviderId, HudEdge, ProviderId, ProviderSnapshot } from '../types'
+import {
+  MAX_OPENCODE_ACCOUNTS,
+  OPENCODE_BASE_ID,
+  PROVIDER_CATALOG,
+  opencodeAccountIndex,
+  providerBaseId,
+} from '../lib/catalog'
 import { primaryMeter, resolveSeverity } from '../lib/format'
 import { AppMark } from './AppMark'
 import { BrandIcon } from './BrandIcon'
@@ -49,7 +56,7 @@ const EDGE_OPTIONS: Array<{ edge: HudEdge; label: string; icon: typeof PanelLeft
   { edge: 'bottom', label: '底部', icon: PanelBottom },
 ]
 
-const PROVIDER_SHORT_NAMES: Record<ProviderId, string> = {
+const PROVIDER_SHORT_NAMES: Record<BaseProviderId, string> = {
   claude: 'Claude',
   codex: 'Codex',
   cursor: 'Cursor',
@@ -96,6 +103,16 @@ function Toggle({
   )
 }
 
+function FeedbackNote({ entry }: { entry?: Feedback }) {
+  if (!entry) return null
+  return (
+    <div className={`field-feedback ${entry.tone}`} role="status">
+      {entry.tone === 'ok' ? <CircleCheck size={14} /> : <CircleAlert size={14} />}
+      <span>{entry.text}</span>
+    </div>
+  )
+}
+
 export function SettingsModal({ data, initialProviderId, onClose }: SettingsModalProps) {
   const [tab, setTab] = useState<Tab>('credentials')
   const [expanded, setExpanded] = useState<string | null>(initialProviderId ?? null)
@@ -103,6 +120,11 @@ export function SettingsModal({ data, initialProviderId, onClose }: SettingsModa
   const [showToken, setShowToken] = useState<Record<string, boolean>>({})
   const [busyProvider, setBusyProvider] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<Record<string, Feedback>>({})
+  const [accountLabels, setAccountLabels] = useState<Record<string, string>>({})
+  const [newAccountLabel, setNewAccountLabel] = useState('')
+  const [newAccountToken, setNewAccountToken] = useState('')
+  const [showNewAccountToken, setShowNewAccountToken] = useState(false)
+  const [addAccountBusy, setAddAccountBusy] = useState(false)
   const modalRef = useRef<HTMLDivElement>(null)
   const lastInitial = useRef<ProviderId | null>(initialProviderId ?? null)
 
@@ -235,6 +257,352 @@ export function SettingsModal({ data, initialProviderId, onClose }: SettingsModa
     { id: 'preferences', label: 'HUD 与刷新', icon: SlidersHorizontal },
     { id: 'about', label: '关于与隐私', icon: ShieldCheck },
   ]
+
+  const opencodeAccountsCount = data.providers.filter(
+    (provider) => providerBaseId(provider.id) === OPENCODE_BASE_ID,
+  ).length
+  const opencodeLimitReached = opencodeAccountsCount >= MAX_OPENCODE_ACCOUNTS
+  const opencodeExtraAccounts = data.providers
+    .filter(
+      (provider) =>
+        provider.id !== OPENCODE_BASE_ID && providerBaseId(provider.id) === OPENCODE_BASE_ID,
+    )
+    .sort(
+      (left, right) =>
+        (opencodeAccountIndex(left.id) ?? 0) - (opencodeAccountIndex(right.id) ?? 0),
+    )
+
+  const addOpenCodeAccount = async () => {
+    const addKey = 'opencode-go:add'
+    const token = newAccountToken.trim()
+    if (!token) {
+      setFeedback((current) => ({
+        ...current,
+        [addKey]: { tone: 'error', text: '请先填写 OpenCode Go API Key。' },
+      }))
+      return
+    }
+    setAddAccountBusy(true)
+    setFeedback((current) => {
+      const next = { ...current }
+      delete next[addKey]
+      return next
+    })
+    try {
+      const provider = await data.saveOpenCodeAccount(null, newAccountLabel, token)
+      if (!provider) throw new Error('账号已保存，但没有返回账号信息。')
+      setAccountLabels((current) => ({ ...current, [provider.id]: newAccountLabel.trim() }))
+      setFeedback((current) => ({
+        ...current,
+        [provider.id]:
+          provider.status === 'ok'
+            ? { tone: 'ok', text: '验证通过，已添加账号。' }
+            : {
+                tone: 'error',
+                text: provider.error ?? '账号已保存，但读取额度失败，请检查 API Key。',
+              },
+      }))
+      setExpanded(provider.id)
+      setNewAccountToken('')
+      setNewAccountLabel('')
+    } catch (caught) {
+      setFeedback((current) => ({
+        ...current,
+        [addKey]: { tone: 'error', text: errorText(caught) },
+      }))
+    } finally {
+      setAddAccountBusy(false)
+    }
+  }
+
+  const updateOpenCodeAccount = async (provider: ProviderSnapshot) => {
+    const id = provider.id
+    const label = accountLabels[id] ?? provider.account ?? ''
+    const token = (tokenInputs[id] ?? '').trim()
+    setBusyProvider(id)
+    setFeedback((current) => {
+      const next = { ...current }
+      delete next[id]
+      return next
+    })
+    try {
+      const updated = await data.saveOpenCodeAccount(id, label, token)
+      if (!updated) throw new Error('没有返回账号信息。')
+      setAccountLabels((current) => ({ ...current, [id]: label.trim() }))
+      setTokenInputs((current) => ({ ...current, [id]: '' }))
+      setFeedback((current) => ({
+        ...current,
+        [id]:
+          updated.status === 'ok'
+            ? { tone: 'ok', text: token ? '验证通过，已更新 API Key。' : '已保存账号名称。' }
+            : { tone: 'error', text: updated.error ?? '读取额度失败，请检查 API Key。' },
+      }))
+    } catch (caught) {
+      setFeedback((current) => ({
+        ...current,
+        [id]: { tone: 'error', text: errorText(caught) },
+      }))
+    } finally {
+      setBusyProvider(null)
+    }
+  }
+
+  const removeOpenCodeAccount = async (accountId: string) => {
+    setBusyProvider(accountId)
+    try {
+      await data.removeOpenCodeAccount(accountId)
+      setFeedback((current) => {
+        const next = { ...current }
+        delete next[accountId]
+        return next
+      })
+      setAccountLabels((current) => {
+        const next = { ...current }
+        delete next[accountId]
+        return next
+      })
+      setTokenInputs((current) => {
+        const next = { ...current }
+        delete next[accountId]
+        return next
+      })
+      setExpanded((current) => (current === accountId ? null : current))
+    } catch (caught) {
+      setFeedback((current) => ({
+        ...current,
+        [accountId]: { tone: 'error', text: errorText(caught) },
+      }))
+    } finally {
+      setBusyProvider(null)
+    }
+  }
+
+  const renderOpenCodeAccount = (provider: ProviderSnapshot) => {
+    const id = provider.id
+    const open = expanded === id
+    const rowBusy = busyProvider === id
+    const labelValue = accountLabels[id] ?? provider.account ?? ''
+    const labelId = `label-${id}`
+    const tokenId = `token-${id}`
+    const severity = resolveSeverity(provider, primaryMeter(provider))
+    const tone =
+      provider.status === 'ok'
+        ? severity?.key ?? 'healthy'
+        : provider.status === 'error'
+          ? 'error'
+          : 'offline'
+    const status = statusLabel(provider)
+    const sub =
+      provider.status === 'error' && provider.error
+        ? provider.error
+        : provider.source ?? '手动令牌'
+    return (
+      <div
+        className={`cred-item cred-account-item ${open ? 'is-open' : ''}`}
+        id={`cred-${id}`}
+        key={id}
+      >
+        <button
+          aria-controls={`cred-panel-${id}`}
+          aria-expanded={open}
+          className="cred-summary"
+          onClick={() => setExpanded((current) => (current === id ? null : id))}
+          type="button"
+        >
+          <span
+            className="cred-badge"
+            style={{
+              color: provider.accent,
+              background: `linear-gradient(145deg, ${provider.accent}26, rgba(255,255,255,.02))`,
+              borderColor: `${provider.accent}33`,
+            }}
+          >
+            <BrandIcon id={id} size={19} />
+          </span>
+          <span className="cred-summary-copy">
+            <span className="cred-name-row">
+              <span className="cred-name">{provider.name}</span>
+              <span className="cred-tag">额外账号</span>
+            </span>
+            <span className="cred-sub">{sub}</span>
+          </span>
+          <span className={`cred-status tone-${tone}`}>
+            <i />
+            {status}
+          </span>
+          <ChevronDown className="cred-chevron" size={16} />
+        </button>
+        {open ? (
+          <div className="cred-body" id={`cred-panel-${id}`}>
+            <div className="cred-source-row">
+              <span>当前来源</span>
+              <strong>{provider.source ?? '手动令牌'}</strong>
+            </div>
+            {provider.error ? (
+              <div className="cred-error">
+                <TriangleAlert size={14} />
+                <span>{provider.error}</span>
+              </div>
+            ) : null}
+            <label className="field-label" htmlFor={labelId}>
+              账号名称
+            </label>
+            <div className="text-input-row">
+              <input
+                autoComplete="off"
+                disabled={!canManageTokens || rowBusy}
+                id={labelId}
+                maxLength={24}
+                onChange={(event) =>
+                  setAccountLabels((current) => ({
+                    ...current,
+                    [id]: event.target.value,
+                  }))
+                }
+                placeholder="例如：备用账号"
+                spellCheck={false}
+                value={labelValue}
+              />
+            </div>
+            <label className="field-label" htmlFor={tokenId}>
+              更换 API Key（可选）
+            </label>
+            <div className="token-input-row">
+              <input
+                autoComplete="off"
+                disabled={!canManageTokens || rowBusy}
+                id={tokenId}
+                onChange={(event) =>
+                  setTokenInputs((current) => ({
+                    ...current,
+                    [id]: event.target.value,
+                  }))
+                }
+                placeholder="留空则保留当前 API Key"
+                spellCheck={false}
+                type={showToken[id] ? 'text' : 'password'}
+                value={tokenInputs[id] ?? ''}
+              />
+              <button
+                aria-label={showToken[id] ? '隐藏令牌' : '显示令牌'}
+                className="icon-button input-eye"
+                disabled={!tokenInputs[id]}
+                onClick={() =>
+                  setShowToken((current) => ({ ...current, [id]: !current[id] }))
+                }
+                title={showToken[id] ? '隐藏令牌' : '显示令牌'}
+                type="button"
+              >
+                {showToken[id] ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+            <p className="field-help">
+              该账号的额度会作为独立圆环显示在 HUD、总览和任务栏；账号名称只保存在本机。
+            </p>
+            <div className="cred-actions">
+              <button
+                className="button primary small"
+                disabled={!canManageTokens || rowBusy}
+                onClick={() => void updateOpenCodeAccount(provider)}
+                type="button"
+              >
+                {rowBusy ? <LoaderCircle className="spin" size={14} /> : <Save size={14} />}
+                保存账号
+              </button>
+              <button
+                className="button ghost small danger"
+                disabled={!canManageTokens || rowBusy}
+                onClick={() => void removeOpenCodeAccount(id)}
+                type="button"
+              >
+                <Trash2 size={14} />
+                删除账号
+              </button>
+            </div>
+            <FeedbackNote entry={feedback[id]} />
+          </div>
+        ) : null}
+      </div>
+    )
+  }
+
+  const renderOpenCodeAddPanel = () => (
+    <div className="cred-item cred-add-item" id="cred-opencode-go-add" key="opencode-add">
+      <div className="cred-body cred-add-body">
+        <div className="cred-add-head">
+          <span>添加 OpenCode 账号</span>
+          <span className="cred-add-count">
+            {opencodeAccountsCount} / {MAX_OPENCODE_ACCOUNTS}
+          </span>
+        </div>
+        <p className="field-help">
+          默认账号读取本机 OpenCode 登录或上面的手动令牌；额外账号使用各自的 API Key，
+          会作为独立圆环显示。OpenCode 用量接口不返回账号身份，因此请用名称区分。
+        </p>
+        <label className="field-label" htmlFor="opencode-new-label">
+          账号名称（可选）
+        </label>
+        <div className="text-input-row">
+          <input
+            autoComplete="off"
+            disabled={!canManageTokens || addAccountBusy || opencodeLimitReached}
+            id="opencode-new-label"
+            maxLength={24}
+            onChange={(event) => setNewAccountLabel(event.target.value)}
+            placeholder="例如：备用账号"
+            spellCheck={false}
+            value={newAccountLabel}
+          />
+        </div>
+        <label className="field-label" htmlFor="opencode-new-token">
+          API Key
+        </label>
+        <div className="token-input-row">
+          <input
+            autoComplete="off"
+            disabled={!canManageTokens || addAccountBusy || opencodeLimitReached}
+            id="opencode-new-token"
+            onChange={(event) => setNewAccountToken(event.target.value)}
+            placeholder="oc_sk_…"
+            spellCheck={false}
+            type={showNewAccountToken ? 'text' : 'password'}
+            value={newAccountToken}
+          />
+          <button
+            aria-label={showNewAccountToken ? '隐藏令牌' : '显示令牌'}
+            className="icon-button input-eye"
+            disabled={!newAccountToken}
+            onClick={() => setShowNewAccountToken((current) => !current)}
+            title={showNewAccountToken ? '隐藏令牌' : '显示令牌'}
+            type="button"
+          >
+            {showNewAccountToken ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
+        </div>
+        <div className="cred-actions">
+          <button
+            className="button primary small"
+            disabled={!canManageTokens || addAccountBusy || opencodeLimitReached}
+            onClick={() => void addOpenCodeAccount()}
+            type="button"
+          >
+            {addAccountBusy ? (
+              <LoaderCircle className="spin" size={14} />
+            ) : (
+              <Plus size={14} />
+            )}
+            {opencodeLimitReached ? '账号数量已达上限' : '添加并验证'}
+          </button>
+        </div>
+        <FeedbackNote entry={feedback['opencode-go:add']} />
+        {!canManageTokens ? (
+          <div className="cred-env-hint">
+            浏览器预览只展示演示数据；在 Tauri 桌面版中可以添加和管理额外账号。
+          </div>
+        ) : null}
+      </div>
+    </div>
+  )
 
   return (
     <div
@@ -438,11 +806,19 @@ export function SettingsModal({ data, initialProviderId, onClose }: SettingsModa
                           <div className="cred-env-hint">
                             也可以设置环境变量 <code>{meta.envHint}</code> 提供凭据。
                           </div>
+                          {id === OPENCODE_BASE_ID ? (
+                            <div className="cred-env-hint">
+                              OpenCode 支持多个账号：上面的凭据用于默认账号；额外账号在列表底部的
+                              “添加 OpenCode 账号”中管理，当前共 {opencodeAccountsCount} 个。
+                            </div>
+                          ) : null}
                         </div>
                       ) : null}
                     </div>
                   )
                 })}
+                {opencodeExtraAccounts.map((provider) => renderOpenCodeAccount(provider))}
+                {renderOpenCodeAddPanel()}
               </div>
             </div>
           ) : null}

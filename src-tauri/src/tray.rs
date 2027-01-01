@@ -7,6 +7,7 @@ use tauri::image::Image;
 use tauri::menu::{IsMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::{AppHandle, Wry};
 
+use crate::catalog;
 use crate::providers::credentials::home_dir;
 use crate::models::{Meter, ProviderSnapshot, SnapshotPayload};
 
@@ -103,11 +104,12 @@ pub fn visible_providers(payload: &SnapshotPayload) -> Vec<&ProviderSnapshot> {
     configured_providers(payload)
         .into_iter()
         .filter(|provider| {
+            let base = catalog::base_provider_id(&provider.id);
             !payload
                 .settings
                 .tray_hidden_providers
                 .iter()
-                .any(|id| id == &provider.id)
+                .any(|id| catalog::base_provider_id(id) == base)
         })
         .collect()
 }
@@ -140,6 +142,14 @@ pub fn short_name(provider_id: &str) -> &'static str {
         "deepseek" => "DeepSeek",
         _ => "QuotaPill",
     }
+}
+
+/// Short label used by the grouped GNOME pill panel and other compact places.
+pub fn provider_short_name(provider: &ProviderSnapshot) -> String {
+    if let Some(index) = catalog::opencode_account_index(&provider.id) {
+        return catalog::opencode_account_short_name(index, provider.account.as_deref());
+    }
+    short_name(&provider.id).to_string()
 }
 
 fn compact_value(provider: &ProviderSnapshot) -> String {
@@ -261,7 +271,7 @@ fn state_provider(provider: &ProviderSnapshot) -> TrayStateProvider {
     TrayStateProvider {
         id: provider.id.clone(),
         name: provider.name.clone(),
-        short_name: short_name(&provider.id).to_string(),
+        short_name: provider_short_name(provider),
         value_text: compact_value(provider),
         status: provider.status.clone(),
         icon: icon_png_base64(&spec),
@@ -360,7 +370,7 @@ enum TraySymbol {
 
 impl TraySymbol {
     fn from_provider(id: &str) -> Self {
-        match id {
+        match catalog::base_provider_id(id) {
             "claude" => Self::Claude,
             "codex" => Self::Codex,
             "cursor" => Self::Cursor,
@@ -842,6 +852,50 @@ mod tests {
         };
         assert_eq!(compact_value(&unknown), "—");
         assert_eq!(short_name("mystery"), "QuotaPill");
+    }
+
+    #[test]
+    fn multiple_opencode_accounts_keep_identity_and_share_visibility() {
+        let base = ProviderSnapshot {
+            id: "opencode-go".into(),
+            name: "OpenCode Go".into(),
+            ..percent_provider("opencode-go", "#FFC35C", 64.0)
+        };
+        let second = ProviderSnapshot {
+            id: "opencode-go-2".into(),
+            name: "OpenCode Go · 备用账号".into(),
+            account: Some("备用账号".into()),
+            accent: "#5AC8FA".into(),
+            ..percent_provider("opencode-go-2", "#5AC8FA", 42.0)
+        };
+        let mut payload = snapshot(vec![base.clone(), second.clone()], false);
+
+        let icons = desired_tray_icons(&payload, false);
+        // Tray icons follow the existing tightest-first order.
+        assert_eq!(
+            icons.iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>(),
+            vec!["ai-use-tray-opencode-go-2", "ai-use-tray-opencode-go"]
+        );
+        let state = build_state(&payload);
+        assert_eq!(state.providers.len(), 2);
+        assert_eq!(state.providers[0].short_name, "备用账号");
+        assert_eq!(state.providers[0].name, "OpenCode Go · 备用账号");
+        assert_eq!(state.providers[0].value_text, "42%");
+        assert_eq!(state.providers[1].short_name, "OpenCode");
+        assert_eq!(state.providers[1].value_text, "64%");
+
+        // Both accounts use the OpenCode logo but keep their own accent.
+        let base_spec = provider_icon(&base);
+        let second_spec = provider_icon(&second);
+        assert_eq!(base_spec.symbol, TraySymbol::OpenCode);
+        assert_eq!(second_spec.symbol, TraySymbol::OpenCode);
+        assert_ne!(base_spec.logo_color, second_spec.logo_color);
+
+        // Visibility is decided per model family: hiding OpenCode hides both
+        // accounts, even if a legacy instance id appears in the setting.
+        payload.settings.tray_hidden_providers = vec!["opencode-go-2".into()];
+        assert!(visible_providers(&payload).is_empty());
+        assert!(desired_tray_icons(&payload, false)[0].0 == TRAY_ID);
     }
 
     #[test]

@@ -36,6 +36,10 @@ export function ProviderCard({ provider, histories, now, onOpen }: ProviderCardP
   const tone = provider.status === 'unconfigured' ? 'offline' : provider.status === 'error' ? 'error' : severity.key
   const isOffline = provider.status === 'unconfigured'
   const hasData = Boolean(primary) && provider.status !== 'unconfigured'
+  const subline =
+    provider.account && !provider.name.includes(provider.account)
+      ? provider.account
+      : provider.source || provider.account || '本机凭据'
   const accent = provider.accent
   const ringColor = isOffline
     ? '#5D6270'
@@ -91,7 +95,7 @@ export function ProviderCard({ provider, histories, now, onOpen }: ProviderCardP
           <div className="pc-sub">
             {isOffline
               ? '等待本机登录或令牌'
-              : provider.account || provider.source || '本机凭据'}
+              : subline}
           </div>
         </div>
         <span className={`pc-status tone-${tone}`}>

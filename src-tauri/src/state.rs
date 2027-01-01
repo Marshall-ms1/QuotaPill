@@ -57,6 +57,9 @@ impl HudGeometry {
 struct CredentialFile {
     #[serde(default)]
     tokens: HashMap<String, String>,
+    /// User-facing labels for extra accounts (currently OpenCode Go).
+    #[serde(default)]
+    labels: HashMap<String, String>,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -66,22 +69,35 @@ struct ProviderCache {
     refreshed_at: Option<String>,
 }
 
-fn unconfigured_providers() -> Vec<ProviderSnapshot> {
-    catalog::PROVIDERS
-        .iter()
-        .map(|meta| providers::unconfigured(meta.id))
+fn unconfigured_providers(
+    credentials: &HashMap<String, String>,
+    labels: &HashMap<String, String>,
+) -> Vec<ProviderSnapshot> {
+    catalog::configured_provider_ids(credentials)
+        .into_iter()
+        .map(|id| {
+            let label = labels.get(&id).map(String::as_str);
+            providers::unconfigured_instance(&id, label)
+        })
         .collect()
 }
 
-fn restore_cached_providers(cached: &[ProviderSnapshot]) -> Vec<ProviderSnapshot> {
-    catalog::PROVIDERS
-        .iter()
-        .map(|meta| {
-            cached
+fn restore_cached_providers(
+    cached: &[ProviderSnapshot],
+    credentials: &HashMap<String, String>,
+    labels: &HashMap<String, String>,
+) -> Vec<ProviderSnapshot> {
+    catalog::configured_provider_ids(credentials)
+        .into_iter()
+        .map(|id| {
+            let label = labels.get(&id).map(String::as_str);
+            let mut snapshot = cached
                 .iter()
-                .find(|provider| provider.id == meta.id)
+                .find(|provider| provider.id == id)
                 .cloned()
-                .unwrap_or_else(|| providers::unconfigured(meta.id))
+                .unwrap_or_else(|| providers::unconfigured_instance(&id, label));
+            providers::apply_account_identity(&mut snapshot, label);
+            snapshot
         })
         .collect()
 }
@@ -93,6 +109,8 @@ pub struct AppState {
     pub http: Client,
     pub settings: RwLock<Settings>,
     pub credentials: RwLock<HashMap<String, String>>,
+    /// Display labels for extra OpenCode accounts, keyed by account instance id.
+    pub labels: RwLock<HashMap<String, String>>,
     pub providers: RwLock<Vec<ProviderSnapshot>>,
     pub histories: RwLock<HistoryStore>,
     pub refreshed_at: RwLock<Option<String>>,
@@ -120,11 +138,12 @@ impl AppState {
             save_settings(&config_path, &settings);
         }
 
-        let credentials = fs::read_to_string(&credentials_path)
+        let credential_file = fs::read_to_string(&credentials_path)
             .ok()
             .and_then(|text| serde_json::from_str::<CredentialFile>(&text).ok())
-            .map(|file| file.tokens)
             .unwrap_or_default();
+        let credentials = credential_file.tokens;
+        let labels = credential_file.labels;
 
         let cache_path = config_dir.join("snapshot.json");
         let cached = if settings.demo_mode {
@@ -137,11 +156,11 @@ impl AppState {
         let (providers, refreshed_at) = cached
             .map(|cache| {
                 (
-                    restore_cached_providers(&cache.providers),
+                    restore_cached_providers(&cache.providers, &credentials, &labels),
                     cache.refreshed_at,
                 )
             })
-            .unwrap_or_else(|| (unconfigured_providers(), None));
+            .unwrap_or_else(|| (unconfigured_providers(&credentials, &labels), None));
         let hud = HudGeometry::from_settings(&settings);
 
         Self {
@@ -151,6 +170,7 @@ impl AppState {
             http,
             settings: RwLock::new(settings),
             credentials: RwLock::new(credentials),
+            labels: RwLock::new(labels),
             providers: RwLock::new(providers),
             histories: RwLock::new(HistoryStore::load(history_path)),
             refreshed_at: RwLock::new(refreshed_at),
@@ -179,6 +199,10 @@ impl AppState {
     }
 
     pub async fn set_token(&self, id: &str, token: Option<String>) {
+        let clearing = !token
+            .as_deref()
+            .map(|value| !value.trim().is_empty())
+            .unwrap_or(false);
         {
             let mut credentials = self.credentials.write().await;
             match token {
@@ -189,8 +213,116 @@ impl AppState {
                     credentials.remove(id);
                 }
             }
+            if clearing {
+                let mut labels = self.labels.write().await;
+                labels.remove(id);
+            }
         }
         self.persist_credentials().await;
+    }
+
+    pub async fn labels(&self) -> HashMap<String, String> {
+        self.labels.read().await.clone()
+    }
+
+    /// Adds or updates an extra OpenCode Go account. Returns the account id and
+    /// whether its token changed (so the caller can decide to fetch usage).
+    pub async fn save_opencode_account(
+        &self,
+        account_id: Option<String>,
+        label: String,
+        token: String,
+    ) -> Result<(String, bool), String> {
+        let token = token.trim().to_string();
+        let label = label.trim().to_string();
+        if label.chars().count() > 24 {
+            return Err("账号名称最多 24 个字符".into());
+        }
+        if label.chars().any(char::is_control) {
+            return Err("账号名称不能包含控制字符".into());
+        }
+        if !token.is_empty() && (token.len() > 16_384 || token.chars().any(char::is_whitespace)) {
+            return Err("令牌格式不正确：不应包含空白字符或换行".into());
+        }
+
+        let (id, token_changed) = {
+            let mut credentials = self.credentials.write().await;
+            let id = match account_id {
+                Some(id) => {
+                    let Some(index) = catalog::opencode_account_index(&id) else {
+                        return Err("未知的 OpenCode 账号".into());
+                    };
+                    if index == 0 {
+                        return Err("默认 OpenCode 账号请在普通凭据区域设置".into());
+                    }
+                    let existing = credentials
+                        .get(&id)
+                        .map(|value| !value.trim().is_empty())
+                        .unwrap_or(false);
+                    if token.is_empty() && !existing {
+                        return Err("请填写 OpenCode Go API Key".into());
+                    }
+                    id
+                }
+                None => {
+                    if token.is_empty() {
+                        return Err("请填写 OpenCode Go API Key".into());
+                    }
+                    let free = (1..catalog::MAX_OPENCODE_ACCOUNTS)
+                        .map(catalog::opencode_account_id)
+                        .find(|id| {
+                            !credentials
+                                .get(id)
+                                .map(|value| !value.trim().is_empty())
+                                .unwrap_or(false)
+                        });
+                    free.ok_or_else(|| {
+                        format!(
+                            "最多支持 {} 个 OpenCode 账号",
+                            catalog::MAX_OPENCODE_ACCOUNTS
+                        )
+                    })?
+                }
+            };
+            let changed = !token.is_empty();
+            if changed {
+                credentials.insert(id.clone(), token);
+            }
+            {
+                let mut labels = self.labels.write().await;
+                if label.is_empty() {
+                    labels.remove(&id);
+                } else {
+                    labels.insert(id.clone(), label);
+                }
+            }
+            (id, changed)
+        };
+
+        self.persist_credentials().await;
+        Ok((id, token_changed))
+    }
+
+    /// Removes an extra OpenCode account, its label and its history samples.
+    pub async fn remove_opencode_account(&self, account_id: &str) -> Result<(), String> {
+        let Some(index) = catalog::opencode_account_index(account_id) else {
+            return Err("未知的 OpenCode 账号".into());
+        };
+        if index == 0 {
+            return Err("默认 OpenCode 账号不能删除；可以清除手动令牌".into());
+        }
+        {
+            let mut credentials = self.credentials.write().await;
+            credentials.remove(account_id);
+            let mut labels = self.labels.write().await;
+            labels.remove(account_id);
+        }
+        self.persist_credentials().await;
+        self.histories
+            .write()
+            .await
+            .remove_provider(account_id);
+        Ok(())
     }
 
     pub fn set_pending_settings(&self, provider_id: Option<String>) {
@@ -205,7 +337,8 @@ impl AppState {
 
     async fn persist_credentials(&self) {
         let tokens = self.credentials.read().await.clone();
-        let file = CredentialFile { tokens };
+        let labels = self.labels.read().await.clone();
+        let file = CredentialFile { tokens, labels };
         if let Ok(text) = serde_json::to_string(&file) {
             let path = self.config_dir.join("credentials.json");
             let _ = write_private(&path, &text);
@@ -247,7 +380,9 @@ impl AppState {
             .read()
             .await
             .iter()
-            .filter(|(id, token)| catalog::is_provider_id(id) && !token.trim().is_empty())
+            .filter(|(id, token)| {
+                catalog::is_provider_instance_id(id) && !token.trim().is_empty()
+            })
             .map(|(id, _)| id.clone())
             .collect();
         let refreshed_at = self.refreshed_at.read().await.clone();
@@ -328,6 +463,125 @@ mod tests {
                 .and_then(|meter| meter.remaining_percent),
             Some(10.0)
         );
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn opencode_accounts_persist_labels_tokens_and_removal() {
+        let dir = temp_dir();
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).expect("create temp dir");
+
+        let state = AppState::new(Client::new(), dir.clone());
+        let (first_id, changed) = state
+            .save_opencode_account(None, "  备用账号  ".into(), "  key-two  ".into())
+            .await
+            .expect("save first extra account");
+        assert_eq!(first_id, "opencode-go-2");
+        assert!(changed);
+
+        // Updating the label without a new token keeps the existing token.
+        let (same_id, changed) = state
+            .save_opencode_account(Some("opencode-go-2".into()), "工作号".into(), " ".into())
+            .await
+            .expect("rename extra account");
+        assert_eq!(same_id, "opencode-go-2");
+        assert!(!changed);
+
+        let payload = crate::refresh::sync_and_payload(&state).await;
+        assert_eq!(
+            payload.manual_tokens,
+            vec!["opencode-go-2".to_string()]
+        );
+        assert_eq!(payload.providers.len(), catalog::PROVIDERS.len() + 1);
+        let extra = payload
+            .providers
+            .iter()
+            .find(|provider| provider.id == "opencode-go-2")
+            .expect("extra account slot should exist");
+        assert_eq!(extra.name, "OpenCode Go · 工作号");
+        assert_eq!(extra.account.as_deref(), Some("工作号"));
+        assert_eq!(extra.accent, "#5AC8FA");
+        assert_eq!(extra.status, "unconfigured");
+
+        // A fresh state restores the account slot from credentials + labels.
+        let restored = AppState::new(Client::new(), dir.clone());
+        let restored_payload = restored.payload().await;
+        let extra = restored_payload
+            .providers
+            .iter()
+            .find(|provider| provider.id == "opencode-go-2")
+            .expect("extra account slot should survive restart");
+        assert_eq!(extra.name, "OpenCode Go · 工作号");
+        assert_eq!(extra.accent, "#5AC8FA");
+        assert_eq!(
+            restored.manual_token("opencode-go-2").await.as_deref(),
+            Some("key-two")
+        );
+        let credential_text = fs::read_to_string(dir.join("credentials.json")).expect("credentials");
+        assert!(credential_text.contains("\"labels\""));
+        assert!(credential_text.contains("工作号"));
+
+        restored
+            .remove_opencode_account("opencode-go-2")
+            .await
+            .expect("remove extra account");
+        let cleared_payload = crate::refresh::sync_and_payload(&restored).await;
+        assert!(cleared_payload
+            .providers
+            .iter()
+            .all(|provider| provider.id != "opencode-go-2"));
+        assert!(restored.manual_token("opencode-go-2").await.is_none());
+        let cleared = AppState::new(Client::new(), dir.clone());
+        assert!(cleared
+            .payload()
+            .await
+            .providers
+            .iter()
+            .all(|provider| provider.id != "opencode-go-2"));
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn opencode_account_validation_enforces_limits_and_default_account() {
+        let dir = temp_dir();
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).expect("create temp dir");
+        let state = AppState::new(Client::new(), dir.clone());
+
+        assert!(state
+            .save_opencode_account(None, "x".into(), "   ".into())
+            .await
+            .is_err());
+        assert!(state
+            .save_opencode_account(Some("opencode-go".into()), "x".into(), "key".into())
+            .await
+            .is_err());
+        assert!(state
+            .save_opencode_account(Some("opencode-go-9".into()), "x".into(), "key".into())
+            .await
+            .is_err());
+        assert!(state
+            .save_opencode_account(None, "x".into(), "key with space".into())
+            .await
+            .is_err());
+        assert!(state
+            .remove_opencode_account("opencode-go")
+            .await
+            .is_err());
+
+        for index in 1..catalog::MAX_OPENCODE_ACCOUNTS {
+            state
+                .save_opencode_account(None, format!("账号 {index}"), format!("key-{index}"))
+                .await
+                .expect("account within limit");
+        }
+        assert!(state
+            .save_opencode_account(None, "overflow".into(), "key-overflow".into())
+            .await
+            .is_err());
 
         let _ = fs::remove_dir_all(&dir);
     }

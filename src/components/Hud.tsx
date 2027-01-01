@@ -25,6 +25,7 @@ import {
   primaryMeter,
   resolveSeverity,
 } from '../lib/format'
+import { providerBaseId } from '../lib/catalog'
 import { BrandIcon } from './BrandIcon'
 import { QuotaDetail } from './QuotaDetail'
 import { Ring } from './Ring'
@@ -109,14 +110,7 @@ function hudValue(provider: ProviderSnapshot, meter: Meter | null, severityColor
   }
 }
 
-function pickCompactFocus(
-  providers: ProviderSnapshot[],
-  preferredId: string | null,
-): ProviderSnapshot | null {
-  if (preferredId) {
-    const preferred = providers.find((provider) => provider.id === preferredId)
-    if (preferred) return preferred
-  }
+function tightestProvider(providers: ProviderSnapshot[]): ProviderSnapshot | null {
   let best: ProviderSnapshot | null = null
   let bestPercent = Number.POSITIVE_INFINITY
   let firstOk: ProviderSnapshot | null = null
@@ -132,7 +126,18 @@ function pickCompactFocus(
       bestPercent = percent
     }
   }
-  return best ?? firstOk ?? providers[0] ?? null
+  return best ?? firstOk
+}
+
+function pickCompactFocus(
+  providers: ProviderSnapshot[],
+  preferredId: string | null,
+): ProviderSnapshot | null {
+  if (preferredId) {
+    const matches = providers.filter((provider) => providerBaseId(provider.id) === preferredId)
+    if (matches.length > 0) return tightestProvider(matches) ?? matches[0]
+  }
+  return tightestProvider(providers) ?? providers[0] ?? null
 }
 
 export function Hud({
@@ -364,8 +369,8 @@ export function Hud({
     const filtered = settings.showDisconnected
       ? providers
       : providers.filter((provider) => provider.status === 'ok')
-    const hidden = new Set<string>(settings.hudHiddenProviders)
-    return filtered.filter((provider) => !hidden.has(provider.id))
+    const hidden = new Set<string>(settings.hudHiddenProviders.map((id) => providerBaseId(id)))
+    return filtered.filter((provider) => !hidden.has(providerBaseId(provider.id)))
   }, [providers, settings.hudHiddenProviders, settings.showDisconnected])
 
   const edge = mode === 'web' ? placement.edge : settings.hudEdge

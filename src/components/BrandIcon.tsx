@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 
 import { BRAND_PATHS } from '../brandPaths'
+import { providerBaseId } from '../lib/catalog'
 
 interface BrandIconProps {
   id: string
@@ -13,6 +14,7 @@ const FALLBACK =
   'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 5.2a4.8 4.8 0 1 1 0 9.6 4.8 4.8 0 0 1 0-9.6Z'
 
 export function BrandIcon({ id, size = 18, className, style }: BrandIconProps) {
+  const base = providerBaseId(id)
   return (
     <svg
       aria-hidden="true"
@@ -22,7 +24,7 @@ export function BrandIcon({ id, size = 18, className, style }: BrandIconProps) {
       viewBox="0 0 24 24"
       width={size}
     >
-      <path d={BRAND_PATHS[id] ?? FALLBACK} fill="currentColor" />
+      <path d={BRAND_PATHS[base] ?? FALLBACK} fill="currentColor" />
     </svg>
   )
 }

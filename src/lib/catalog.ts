@@ -1,4 +1,16 @@
-import type { HudEdge, ProviderId, ProviderMeta, ProviderSnapshot } from '../types'
+import type { BaseProviderId, HudEdge, ProviderMeta, ProviderSnapshot } from '../types'
+
+export const OPENCODE_BASE_ID: BaseProviderId = 'opencode-go'
+export const MAX_OPENCODE_ACCOUNTS = 6
+const OPENCODE_INSTANCE_RE = /^opencode-go-(\d+)$/
+export const OPENCODE_ACCOUNT_ACCENTS = [
+  '#FFC35C',
+  '#5AC8FA',
+  '#C5A3FF',
+  '#5EEAD4',
+  '#F472B6',
+  '#A3E635',
+] as const
 
 export const PROVIDER_CATALOG: ProviderMeta[] = [
   {
@@ -60,10 +72,30 @@ export const PROVIDER_CATALOG: ProviderMeta[] = [
 
 const catalogById = new Map(PROVIDER_CATALOG.map((meta) => [meta.id, meta]))
 
+/** Maps an OpenCode account instance id (`opencode-go-2`, …) to its model id. */
+export function providerBaseId(id: string): string {
+  return id === OPENCODE_BASE_ID || OPENCODE_INSTANCE_RE.test(id) ? OPENCODE_BASE_ID : id
+}
+
+/** Zero-based account index for OpenCode instances; `null` for other providers. */
+export function opencodeAccountIndex(id: string): number | null {
+  if (id === OPENCODE_BASE_ID) return 0
+  const match = OPENCODE_INSTANCE_RE.exec(id)
+  if (!match) return null
+  const number = Number(match[1])
+  if (!Number.isFinite(number) || number < 2) return null
+  return number - 1
+}
+
+export function opencodeAccountAccent(index: number): string {
+  return OPENCODE_ACCOUNT_ACCENTS[index] ?? OPENCODE_ACCOUNT_ACCENTS[0]
+}
+
 export function providerMeta(id: string): ProviderMeta {
+  const base = providerBaseId(id)
   return (
-    catalogById.get(id as ProviderId) ?? {
-      id: id as ProviderId,
+    catalogById.get(base as BaseProviderId) ?? {
+      id: base as BaseProviderId,
       name: id,
       accent: '#9CA3AF',
       hint: '',
@@ -75,9 +107,15 @@ export function providerMeta(id: string): ProviderMeta {
 }
 
 export function providerOrder(providers: ProviderSnapshot[]): ProviderSnapshot[] {
-  const order = new Map(PROVIDER_CATALOG.map((meta, index) => [meta.id, index]))
+  const order = new Map<string, number>(PROVIDER_CATALOG.map((meta, index) => [meta.id, index]))
+  const rank = (id: string) => {
+    const base = providerBaseId(id)
+    const modelIndex = order.get(base) ?? 99
+    const accountIndex = opencodeAccountIndex(id) ?? 0
+    return modelIndex * 100 + accountIndex
+  }
   return [...providers].sort((left, right) => {
-    return (order.get(left.id as ProviderId) ?? 99) - (order.get(right.id as ProviderId) ?? 99)
+    return rank(left.id) - rank(right.id)
   })
 }
 

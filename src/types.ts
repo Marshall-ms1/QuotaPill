@@ -1,4 +1,15 @@
-export type ProviderId = 'claude' | 'codex' | 'cursor' | 'copilot' | 'opencode-go' | 'deepseek'
+export type BaseProviderId =
+  | 'claude'
+  | 'codex'
+  | 'cursor'
+  | 'copilot'
+  | 'opencode-go'
+  | 'deepseek'
+
+/** Extra OpenCode Go accounts use ids like `opencode-go-2`. */
+export type OpenCodeAccountId = `opencode-go-${number}`
+
+export type ProviderId = BaseProviderId | OpenCodeAccountId
 
 export type ProviderStatus = 'ok' | 'unconfigured' | 'error'
 
@@ -22,7 +33,7 @@ export interface Meter {
 }
 
 export interface ProviderSnapshot {
-  id: ProviderId | string
+  id: ProviderId
   name: string
   status: ProviderStatus
   plan: string | null
@@ -53,11 +64,11 @@ export interface Settings {
   hudEdge: HudEdge
   hudHidden: boolean
   showDisconnected: boolean
-  hudHiddenProviders: ProviderId[]
+  hudHiddenProviders: BaseProviderId[]
   hudCompact: boolean
-  hudFocusProvider: ProviderId | null
+  hudFocusProvider: BaseProviderId | null
   hudGlass: boolean
-  trayHiddenProviders: ProviderId[]
+  trayHiddenProviders: BaseProviderId[]
   trayGrouped: boolean
 }
 
@@ -76,13 +87,18 @@ export interface SnapshotPayload {
 export type AppView = 'hud' | 'dashboard' | 'showcase'
 
 export interface ProviderMeta {
-  id: ProviderId
+  id: BaseProviderId
   name: string
   accent: string
   hint: string
   tokenHint: string
   tokenPlaceholder: string
   envHint: string
+}
+
+export interface OpenCodeAccountResult {
+  accountId: string
+  snapshot: SnapshotPayload
 }
 
 export const DEFAULT_SETTINGS: Settings = {

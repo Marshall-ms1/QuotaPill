@@ -15,7 +15,7 @@ use crate::util::now_iso;
 pub fn unconfigured(id: &str) -> ProviderSnapshot {
     let meta = catalog::meta(id).expect("known provider id");
     ProviderSnapshot {
-        id: meta.id.into(),
+        id: id.into(),
         name: meta.name.into(),
         status: "unconfigured".into(),
         plan: None,
@@ -33,7 +33,7 @@ pub fn unconfigured(id: &str) -> ProviderSnapshot {
 pub fn error_snapshot(id: &str, source: Option<String>, message: impl Into<String>) -> ProviderSnapshot {
     let meta = catalog::meta(id).expect("known provider id");
     ProviderSnapshot {
-        id: meta.id.into(),
+        id: id.into(),
         name: meta.name.into(),
         status: "error".into(),
         plan: None,
@@ -59,7 +59,7 @@ pub fn ok_snapshot(
     let meta = catalog::meta(id).expect("known provider id");
     let primary_meter_id = pick_primary(&meters, preferred_primary);
     ProviderSnapshot {
-        id: meta.id.into(),
+        id: id.into(),
         name: meta.name.into(),
         status: "ok".into(),
         plan,
@@ -85,6 +85,35 @@ fn pick_primary(meters: &[Meter], preferred: &[&str]) -> Option<String> {
         .find(|meter| meter.kind == "percent" && !meter.unlimited)
         .or_else(|| meters.first())
         .map(|meter| meter.id.clone())
+}
+
+/// Applies the per-account name, label and accent for OpenCode accounts.
+/// Non-OpenCode providers are left unchanged.
+pub fn apply_account_identity(snapshot: &mut ProviderSnapshot, label: Option<&str>) {
+    let Some(index) = catalog::opencode_account_index(&snapshot.id) else {
+        return;
+    };
+    snapshot.name = catalog::opencode_account_name(index, label);
+    snapshot.accent = catalog::opencode_account_accent(index).to_string();
+    snapshot.account = if index == 0 {
+        None
+    } else {
+        Some(
+            label
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .map(str::to_string)
+                .unwrap_or_else(|| format!("账号 {}", index + 1)),
+        )
+    };
+}
+
+/// An OpenCode account slot before any successful fetch (cache restore or
+/// freshly added account) with the right label and accent.
+pub fn unconfigured_instance(id: &str, label: Option<&str>) -> ProviderSnapshot {
+    let mut snapshot = unconfigured(id);
+    apply_account_identity(&mut snapshot, label);
+    snapshot
 }
 
 pub fn non_empty(value: Option<String>) -> Option<String> {

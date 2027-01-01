@@ -2809,6 +2809,44 @@ html[data-view='hud'] #root {
   opacity: 0.55;
 }
 
+.text-input-row {
+  display: flex;
+  align-items: center;
+  padding: 3px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 11px;
+  background: rgba(4, 6, 11, 0.55);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.text-input-row:focus-within {
+  border-color: rgba(141, 157, 255, 0.45);
+  box-shadow: 0 0 0 3px rgba(141, 157, 255, 0.1);
+}
+
+.text-input-row input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #eef2ff;
+  font-family: var(--font);
+  font-size: 12px;
+}
+
+.text-input-row input::placeholder {
+  color: #5a6173;
+}
+
+.text-input-row input:disabled {
+  opacity: 0.55;
+}
+
 .input-eye {
   width: 28px;
   height: 28px;
@@ -2867,6 +2905,34 @@ html[data-view='hud'] #root {
   color: var(--text-3);
   font-size: 10.5px;
   line-height: 1.6;
+}
+
+.cred-add-item {
+  border-style: dashed;
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.cred-add-body {
+  padding: 14px 16px 16px;
+}
+
+.cred-add-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.cred-add-count {
+  flex: none;
+  color: var(--text-3);
+  font-size: 10.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .settings-section {

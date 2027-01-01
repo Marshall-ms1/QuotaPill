@@ -1,7 +1,7 @@
 import { Move, PanelBottom, PanelLeft, PanelRight, PanelTop } from 'lucide-react'
 
 import type { HudEdge, ProviderSnapshot, Settings } from '../types'
-import { EDGE_LABELS } from '../lib/catalog'
+import { EDGE_LABELS, providerBaseId } from '../lib/catalog'
 import { primaryMeter, resolveSeverity } from '../lib/format'
 import { BrandIcon } from './BrandIcon'
 import { Ring } from './Ring'
@@ -21,11 +21,11 @@ const EDGE_OPTIONS: Array<{ edge: HudEdge; label: string; icon: typeof PanelLeft
 ]
 
 export function DockPreview({ providers, settings, busy = false, onChangeEdge }: DockPreviewProps) {
-  const hidden = new Set<string>(settings.hudHiddenProviders)
+  const hidden = new Set<string>(settings.hudHiddenProviders.map((id) => providerBaseId(id)))
   const shown = (settings.showDisconnected
     ? providers
     : providers.filter((provider) => provider.status === 'ok')
-  ).filter((provider) => !hidden.has(provider.id))
+  ).filter((provider) => !hidden.has(providerBaseId(provider.id)))
   const rings = shown.map((provider) => {
     const meter = primaryMeter(provider)
     const severity = resolveSeverity(provider, meter)
@@ -43,6 +43,14 @@ export function DockPreview({ providers, settings, busy = false, onChangeEdge }:
           : meter.remainingPercent ?? 0
     return { provider, color, percent }
   })
+  // Keep the mini capsule inside the fixed preview stage when there are many
+  // accounts (e.g. several OpenCode Go logins).
+  const ringSize = Math.max(
+    10,
+    Math.min(23, Math.floor((158 - Math.max(0, rings.length - 1) * 2) / Math.max(1, rings.length))),
+  )
+  const ringStroke = ringSize >= 18 ? 2 : 1.5
+  const ringIconSize = Math.max(6, Math.round(ringSize * 0.39))
 
   return (
     <aside className="dock-card">
@@ -75,8 +83,8 @@ export function DockPreview({ providers, settings, busy = false, onChangeEdge }:
                 glow={false}
                 key={provider.id}
                 percent={percent}
-                size={23}
-                stroke={2}
+                size={ringSize}
+                stroke={ringStroke}
                 track="rgba(255,255,255,.16)"
               >
                 <span
@@ -88,7 +96,7 @@ export function DockPreview({ providers, settings, busy = false, onChangeEdge }:
                         : provider.accent,
                   }}
                 >
-                  <BrandIcon id={provider.id} size={9} />
+                  <BrandIcon id={provider.id} size={ringIconSize} />
                 </span>
               </Ring>
             ))

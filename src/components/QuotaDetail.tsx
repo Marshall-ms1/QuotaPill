@@ -63,6 +63,10 @@ export function QuotaDetail({
   const primary = primaryMeter(provider)
   const severity = resolveSeverity(provider, primary)
   const healthySeverity = provider.status === 'error' ? { ...severity, key: 'error' as const } : severity
+  const subline =
+    provider.account && !provider.name.includes(provider.account)
+      ? provider.account
+      : provider.source ?? (provider.status === 'unconfigured' ? '尚未连接' : '本机凭据')
   const chart = useMemo(
     () => (primary ? chartSeries(histories, provider.id, primary, now) : []),
     [histories, now, primary, provider.id],
@@ -87,7 +91,7 @@ export function QuotaDetail({
             {provider.plan ? <span className="qd-plan">{provider.plan}</span> : null}
           </div>
           <div className="qd-sub">
-            {provider.account ?? provider.source ?? (provider.status === 'unconfigured' ? '尚未连接' : '本机凭据')}
+            {subline}
           </div>
         </div>
       </div>

@@ -1,7 +1,7 @@
 # QuotaPill · 额度胶囊
 
 QuotaPill 把 Claude Code、Codex、Cursor、GitHub Copilot、OpenCode Go 和 DeepSeek 的剩余额度，
-收进一条贴在屏幕边缘的圆环 HUD，并可在 GNOME 顶栏合并为一个胶囊。
+收进一条贴在屏幕边缘的圆环 HUD，并可在 GNOME 顶栏合并为一个胶囊；OpenCode Go 支持同时跟踪多个账号。
 
 **Tauri 2 + Rust + React**，本地读取凭据，请求直达官方接口；没有账号体系，没有中转服务器，没有遥测。
 
@@ -29,6 +29,10 @@ QuotaPill 把 Claude Code、Codex、Cursor、GitHub Copilot、OpenCode Go 和 De
 - **侧边栏内容**：设置中可整体显示 / 隐藏侧边栏，也可逐平台屏蔽不想在 HUD 看到的平台；
   可设置默认只显示一个平台（自动取剩余额度最紧的平台，或指定某个平台），
   点击圆环或胶囊上的箭头展开完整一列，再点箭头、按 Esc 或切到其他窗口收起。
+- **OpenCode Go 多账号**：除默认账号（自动读取本机 OpenCode 登录或手动令牌）外，
+  可在 设置 → 平台凭据 → OpenCode Go 中添加最多 5 个额外账号并分别命名；
+  每个账号有独立 API Key 与配色，在 HUD、总览、详情卡、任务栏和 GNOME 环形面板中
+  都作为独立条目显示，历史趋势也按账号分开记录。
 - **详情卡**：展示剩余比例 / 余额、每个额度窗口、消耗速率、预计耗尽时间、
   重置倒计时和 24 小时趋势；支持直接刷新和跳到凭据设置。
 - **拖到任意一边**：拖动 HUD 背景或顶部小握把，松手后自动吸附最近的左 / 右 / 上 / 下边缘；
@@ -49,7 +53,7 @@ QuotaPill 把 Claude Code、Codex、Cursor、GitHub Copilot、OpenCode Go 和 De
   不会再叠加一套 HUD、托盘图标或配额刷新。需要彻底退出时使用托盘菜单的“退出 QuotaPill”。
 - **快速启动**：程序启动时先显示上一次保存的额度快照（`snapshot.json`），各平台刷新在后台进行；
   首次没有缓存时会显示明确的加载界面，而不是空白窗口，刷新完成后再自动填入。
-- **演示模式**：一键切换到 6 个平台的模拟数据，不请求任何平台接口。
+- **演示模式**：一键切换到 6 个平台（其中 OpenCode Go 演示两个账号）的模拟数据，不请求任何平台接口。
 
 ![托盘圆环图标（实际 Rust 渲染结果，放大预览）](docs/screenshots/tray-icons.png)
 
@@ -81,6 +85,12 @@ QuotaPill 把 Claude Code、Codex、Cursor、GitHub Copilot、OpenCode Go 和 De
 
 ![凭据设置](docs/screenshots/settings-credentials.png)
 
+OpenCode 额外账号（可命名、更换 Key、删除）与添加账号：
+
+![OpenCode 额外账号](docs/screenshots/settings-opencode.png)
+
+![添加 OpenCode 账号](docs/screenshots/settings-opencode-add.png)
+
 ## 支持平台与数据来源
 
 | 平台 | 自动读取本机登录 | 环境变量 | 手动令牌 | 读取的额度 |
@@ -89,7 +99,7 @@ QuotaPill 把 Claude Code、Codex、Cursor、GitHub Copilot、OpenCode Go 和 De
 | Codex | `$CODEX_HOME/auth.json` 或 `~/.codex/auth.json` | `CODEX_ACCESS_TOKEN`（可选 `CODEX_ACCOUNT_ID`） | 支持 | 5 小时、每周、Credits 余额（如返回） |
 | Cursor | `auth.json`；Linux 下 Cursor CLI 的 Secret Service 登录；Linux 下 `state.vscdb` 的加密令牌 | `CURSOR_AUTH_TOKEN`、`CURSOR_ACCESS_TOKEN` | 支持 | 月度总额度、Auto 模型、API 模型 |
 | GitHub Copilot | GitHub Copilot App / CLI 的 Linux Secret Service 登录（`service=github-copilot-app`）；gh CLI 的 `hosts.yml` 或 `gh auth token`；`github-copilot/apps.json` 与 `hosts.json` | `COPILOT_GITHUB_TOKEN`、`GH_TOKEN`、`GITHUB_TOKEN` | 支持 | Premium 请求 / AI Credits、Chat、Completions |
-| OpenCode Go | `$XDG_DATA_HOME/opencode/auth.json` 或 `~/.local/share/opencode/auth.json`，取 `opencode-go` 密钥 | `OPENCODE_API_KEY`、`OPENCODE_AUTH_CONTENT` | 支持 | 5 小时、每周、月度 |
+| OpenCode Go | `$XDG_DATA_HOME/opencode/auth.json` 或 `~/.local/share/opencode/auth.json`，取 `opencode-go` 密钥（默认账号） | `OPENCODE_API_KEY`、`OPENCODE_AUTH_CONTENT` | 支持 | 5 小时、每周、月度；**支持多账号**：默认账号 + 最多 5 个额外账号（各自 API Key，可命名） |
 | DeepSeek | — | `DEEPSEEK_API_KEY` | 支持 | 账户余额（充值 + 赠送） |
 
 手动令牌优先于本机自动登录；在设置中“清除手动令牌”后会恢复使用本机凭据。
@@ -155,7 +165,7 @@ Debian 安装包会把 `ai-use-tray@aiuse.local` 安装到 `/usr/share/gnome-she
 GNOME 50（Wayland）无法在不重启 Shell 的情况下加载新扩展，因此首次启用需要：
 
 ```bash
-# 安装 0.1.20 后，确认扩展已被启用；已经启用过可跳过
+# 安装 0.1.21 后，确认扩展已被启用；已经启用过可跳过
 gnome-extensions enable ai-use-tray@aiuse.local
 # 注销并重新登录一次，让 GNOME Shell 加载扩展；随后启动 QuotaPill
 ```
@@ -172,9 +182,9 @@ gnome-extensions enable ai-use-tray@aiuse.local
 
 | 项目 | 大小 / 占用 |
 | --- | --- |
-| Rust 可执行文件 | **7.63 MiB**（8,004,208 字节） |
-| Debian 安装包（`release/QuotaPill_0.1.20_amd64.deb`） | **4.03 MiB**（4,223,328 字节，dpkg 安装后约 8.0 MiB） |
-| 前端资源（含字体） | 约 1.17 MiB（JS 302 KiB / gzip 95 KiB，CSS 49 KiB / gzip 11 KiB） |
+| Rust 可执行文件 | **7.67 MiB**（8,044,400 字节） |
+| Debian 安装包（`release/QuotaPill_0.1.21_amd64.deb`） | **4.04 MiB**（4,240,734 字节，dpkg 安装后约 8.0 MiB） |
+| 前端资源（含字体） | 约 1.18 MiB（JS 311 KiB / gzip 96 KiB，CSS 50 KiB / gzip 11 KiB） |
 | 仅 HUD 常驻（`--autostart`，总览尚未创建） | 全部进程 **PSS 合计约 157 MiB** |
 | HUD + 总览同时打开 | 全部进程 **PSS 合计约 301 MiB** |
 | 空闲 CPU（HUD + 总览，WebKitGTK 软件渲染） | 初始化完成后约 **0–5%**（修复前约 107%，一个 WebKit 进程持续约 99%） |
@@ -293,6 +303,14 @@ gnome-extensions enable ai-use-tray@aiuse.local
 > `ai-use-hud`、Debian 包名 `ai-use`、数据目录 `com.aiuse.hud` 与扩展 UUID `ai-use-tray@aiuse.local`
 > 保持不变；功能、配置和升级路径不变。界面截图已重新生成，34 个 Rust 测试、`npm run interaction`
 > 与 `npm run visual` 全部通过。
+>
+> **v0.1.21 的 OpenCode Go 多账号**：支持同时跟踪多个 OpenCode Go 账号。默认账号仍自动读取
+> `auth.json` / 环境变量或使用手动令牌；额外账号在 设置 → 平台凭据 → OpenCode Go 中逐个添加
+> 并命名（最多 5 个额外账号，合计 6 个），每个账号保存独立 API Key、独立历史与独立配色。
+> HUD、总览卡片、详情卡、独立托盘图标、GNOME 合并胶囊 / 环形面板都会把每个账号作为
+> 独立条目显示。OpenCode 用量接口不返回账号身份，因此额外账号的区分依赖用户设置的名称；
+> 同一个 Key 重复添加不会被自动识别。账号隐藏 / 任务栏选择仍按模型生效（隐藏 OpenCode 会
+> 同时隐藏它的所有账号）。
 
 ## 隐私与安全
 
@@ -318,8 +336,9 @@ gnome-extensions enable ai-use-tray@aiuse.local
 - macOS：`~/Library/Application Support/com.aiuse.hud`
 - Windows：`%APPDATA%\com.aiuse.hud`
 
-目录中有四个文件：`config.json`（设置）、`credentials.json`（手动令牌）、`history.json`（采样历史）、
-`snapshot.json`（最近一次额度快照）。
+目录中有四个文件：`config.json`（设置）、`credentials.json`（手动令牌与额外 OpenCode 账号的 API Key、
+账号名称）、`history.json`（采样历史）、`snapshot.json`（最近一次额度快照）。
+额外 OpenCode 账号的 Key 与手动令牌保存在同一个权限 `600` 的 `credentials.json` 中，不会返回给页面。
 
 任务栏扩展使用的临时状态在 `$XDG_CACHE_HOME/com.aiuse.hud/`（默认 `~/.cache/com.aiuse.hud/`）：
 `tray-state.json`（额度与图标的本地状态，权限 `600`，不含令牌）与 `tray-extension.json`（扩展启用标记）。
@@ -366,13 +385,14 @@ docs/screenshots/           浏览器预览和真实 Tauri HUD / GNOME 顶栏截
 
 ### 测试与验证
 
-- `cargo test`：34 个 Rust 单元测试，覆盖各平台响应解析、GitHub 令牌格式识别、Cursor 加密存储解密，
-  以及任务栏模型筛选、分组状态与 PNG 图标编码、扩展标记校验。
+- `cargo test`：42 个 Rust 单元测试，覆盖各平台响应解析、GitHub 令牌格式识别、Cursor 加密存储解密，
+  任务栏模型筛选、分组状态与 PNG 图标编码、扩展标记校验，以及 OpenCode 账号 ID 映射 / 标签与配色、
+  账号凭据持久化、数量上限、默认账号保护、历史清理与多账号托盘状态。
 - `npm run build`：TypeScript 严格检查 + Vite 生产构建。
 - 浏览器端通过 Playwright（系统 Chrome）实际渲染并截图，覆盖 HUD 悬停、详情卡、总览、详情抽屉和设置各页；
   `npm run interaction` 还会断言顶部栏滚动后仍固定在视口顶部、悬停亮出数值、点击打开详情、
   拖到左侧自动吸附并垂直居中、详情抽屉高度、平台屏蔽、默认单个平台时点击展开 / 收起，
-  以及任务栏模型屏蔽与“合并为一组”开关的持久化等交互。
+  多 OpenCode 账号卡片、设置中的额外账号与添加面板，以及任务栏模型屏蔽与“合并为一组”开关的持久化等交互。
   交互测试还会把 `.dashboard-scroll` 滚动 900px 后断言标题栏仍在窗口顶部。
   同时断言收起状态下圆环中心与 HUD 胶囊中心对齐。
 - 桌面端在 Linux X11 / XWayland 下实机验证了真实 Tauri 窗口：透明 HUD、悬停展开、点击详情、
@@ -442,6 +462,12 @@ docs/screenshots/           浏览器预览和真实 Tauri HUD / GNOME 顶栏截
   `false` 后胶囊与面板自动隐藏。真实 Tauri 进程验证了扩展标记识别、`tray-state.json` 生成（`600` 权限）与
   `open / refresh / toggle-hud / tray-sync / quit` 的 IPC 行为；交互测试新增任务栏设置断言。
   34 个 Rust 测试、`npm run interaction` 与 `npm run visual` 全部通过。
+- v0.1.21 用真实的 OpenCode Go 接口验证多账号：默认账号自动读取本机 `auth.json`，额外账号使用
+  手动 API Key；第二个账号成功读取三段额度并独立显示名称（`OpenCode Go · 备用账号` / 重命名后的
+  `OpenCode Go · 工作号`），无效 Key 账号显示 401 读取异常，删除后配置与历史一起清理，重启后状态正确恢复。
+  真实 Tauri 窗口中验证了多账号仪表盘、设置页“添加并验证 / 保存账号 / 删除账号”以及独立托盘图标与
+  分组状态文件；浏览器交互测试新增多 OpenCode 账号卡片、设置账号列表与添加面板断言。
+  42 个 Rust 测试、`npm run interaction` 与 `npm run visual` 全部通过；测试过程未输出或保存令牌。
 
 ## 已知限制
 
@@ -454,6 +480,10 @@ docs/screenshots/           浏览器预览和真实 Tauri HUD / GNOME 顶栏截
   `github-copilot` 登录；`copilot_internal/user` 需要对应 GitHub 账号的 Copilot 权限。手动令牌请用
   OAuth 令牌或带 **Copilot Requests** 权限的 fine-grained PAT；classic PAT（`ghp_`）可能被 Copilot
   接口拒绝。没有权限时卡片会给出读取异常提示，而不是伪造数据。
+- **OpenCode Go 多账号**：默认账号继续读取本机 `auth.json` / 环境变量或手动令牌；额外账号必须手动
+  填写各自的 API Key，最多 5 个（合计 6 个）。OpenCode 用量接口不返回账号身份信息，无法自动识别
+  同一账号重复添加；HUD / 任务栏的“隐藏平台 / 显示模型”按模型生效，隐藏 OpenCode 会隐藏全部账号。
+  删除额外账号会同时删除该账号的本地历史，重新添加同一编号账号不会恢复旧曲线。
 - **macOS / Windows**：核心逻辑按跨平台方式编写，但本次只在 Linux 上完成了构建与实机验证；
   Cursor 加密令牌的自动解锁仅 Linux 支持。其余平台如遇路径或打包问题，欢迎提 issue。
 - **Wayland 原生会话**：若没有 XWayland，窗口绝对定位和吸边可能被合成器忽略。
@@ -489,13 +519,12 @@ docs/screenshots/           浏览器预览和真实 Tauri HUD / GNOME 顶栏截
 
   不需要卸载任何系统包；这只影响旧的 `indicator-application` 托盘服务。若不想立即重载扩展，
   也可以在执行前三行后注销并重新登录。
-- 这是 v0.1.20：目前每个平台一个账号，不支持同时管理多个账号；本版将项目品牌从 AI Use 更名为
-  **QuotaPill**（额度胶囊），更新 README、界面与托盘文案、窗口标题、启动器显示名（`QuotaPill`）
-  和 GNOME 扩展显示名（`QuotaPill Tray`）。为兼容已有安装，内部可执行文件 `ai-use-hud`、Debian 包名
-  `ai-use`、数据目录 `com.aiuse.hud`、缓存目录 `com.aiuse.hud` 与扩展 UUID `ai-use-tray@aiuse.local`
-  保持不变；功能与配置不变。
-  同时保留 v0.1.19 的任务栏模型选择、合并胶囊与环形额度面板、v0.1.18 的毛玻璃 HUD、
-  v0.1.17 的 Copilot 系统钥匙串自动登录与令牌回退、v0.1.16 的悬停收起兜底、
+- 这是 v0.1.21：目前 Claude Code / Codex / Cursor / GitHub Copilot / DeepSeek 各支持一个账号；
+  **OpenCode Go 支持多账号**（默认账号 + 最多 5 个额外账号，各自 API Key 与名称），每个账号在 HUD、
+  总览、详情卡、任务栏与 GNOME 环形面板中独立显示。本版新增 OpenCode 账号管理界面、账号级凭据与
+  历史隔离，并让任务栏 / HUD 的模型隐藏对 OpenCode 全部账号生效。
+  同时保留 v0.1.20 的 QuotaPill 品牌与启动器、v0.1.19 的任务栏模型选择、合并胶囊与环形额度面板、
+  v0.1.18 的毛玻璃 HUD、v0.1.17 的 Copilot 系统钥匙串自动登录与令牌回退、v0.1.16 的悬停收起兜底、
   v0.1.15 的固定窗口与点击穿透（点击打开、关闭或切换详情不再移动、缩放或隐藏窗口）、
   v0.1.12 的原子窗口几何、v0.1.11 的胶囊圆角、v0.1.10 的圆环水平居中和 v0.1.13–14 的回退过渡修复。
   固定标题栏 + 独立滚动区、启动快照、单实例保护、多平台托盘、侧边栏显示控制、

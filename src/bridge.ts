@@ -1,4 +1,10 @@
-import type { AppView, ProviderId, Settings, SnapshotPayload } from './types'
+import type {
+  AppView,
+  OpenCodeAccountResult,
+  ProviderId,
+  Settings,
+  SnapshotPayload,
+} from './types'
 
 export const isTauri =
   typeof window !== 'undefined' &&
@@ -38,6 +44,18 @@ export async function saveToken(providerId: ProviderId, token: string): Promise<
 
 export async function clearToken(providerId: ProviderId): Promise<SnapshotPayload> {
   return invoke<SnapshotPayload>('token_clear', { providerId })
+}
+
+export async function saveOpenCodeAccount(
+  accountId: string | null,
+  label: string,
+  token: string,
+): Promise<OpenCodeAccountResult> {
+  return invoke<OpenCodeAccountResult>('opencode_account_save', { accountId, label, token })
+}
+
+export async function removeOpenCodeAccount(accountId: string): Promise<SnapshotPayload> {
+  return invoke<SnapshotPayload>('opencode_account_remove', { accountId })
 }
 
 export async function openSettings(providerId?: ProviderId): Promise<void> {

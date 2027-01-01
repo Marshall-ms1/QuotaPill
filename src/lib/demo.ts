@@ -1,5 +1,5 @@
-import { PROVIDER_CATALOG } from './catalog'
-import type { HistoryMap, HistorySample, Meter, ProviderSnapshot } from '../types'
+import { PROVIDER_CATALOG, opencodeAccountAccent } from './catalog'
+import type { HistoryMap, HistorySample, Meter, ProviderId, ProviderSnapshot } from '../types'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -106,11 +106,12 @@ export function createDemoData(now: number, tick = 0): DemoData {
   const accent = new Map<string, string>(
     PROVIDER_CATALOG.map((meta) => [meta.id as string, meta.accent]),
   )
+  accent.set('opencode-go-2', opencodeAccountAccent(1))
   const providers: ProviderSnapshot[] = []
   const histories: HistoryMap = {}
 
   const add = (
-    id: string,
+    id: ProviderId,
     name: string,
     plan: string | null,
     account: string | null,
@@ -229,6 +230,21 @@ export function createDemoData(now: number, tick = 0): DemoData {
       percentMeter('monthly', '月度', 24 + drift * 0.1, 17 * DAY, now, 30 * 86400),
     ],
     12,
+  )
+
+  add(
+    'opencode-go-2',
+    'OpenCode Go · 备用账号',
+    null,
+    '备用账号',
+    '手动令牌',
+    'rolling',
+    [
+      percentMeter('rolling', '5 小时', 34 + drift * 0.35, 2 * HOUR + 40 * MINUTE, now, 5 * 3600),
+      percentMeter('weekly', '每周', 58 + drift * 0.15, 4 * DAY + 5 * HOUR, now, 7 * 86400),
+      percentMeter('monthly', '月度', 41 + drift * 0.1, 21 * DAY, now, 30 * 86400),
+    ],
+    16,
   )
 
   const deepseekBalance = 8.85 - Math.min(0.5, tick * 0.05)

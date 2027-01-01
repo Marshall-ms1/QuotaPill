@@ -32,6 +32,17 @@ impl HistoryStore {
         &self.data
     }
 
+    /// Drops samples for a removed provider/account (keys are `id:meter`).
+    pub fn remove_provider(&mut self, provider_id: &str) {
+        let prefix = format!("{provider_id}:");
+        let before = self.data.len();
+        self.data.retain(|key, _| !key.starts_with(&prefix));
+        if self.data.len() != before {
+            self.dirty = true;
+        }
+        self.save();
+    }
+
     pub fn record(&mut self, providers: &[ProviderSnapshot], now_ms: i64) {
         for provider in providers.iter().filter(|provider| provider.is_ok()) {
             for meter in &provider.meters {

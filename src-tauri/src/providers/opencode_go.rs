@@ -7,7 +7,10 @@ use super::credentials::{
     app_data_dir, env_nonempty, home_dir, read_json, xdg_data_home, xdg_config_home,
 };
 use super::http::{request_json, ProviderResult};
-use super::{error_snapshot, ok_snapshot, unconfigured};
+use super::{
+    apply_account_identity, error_snapshot, ok_snapshot, unconfigured_instance,
+};
+use crate::catalog;
 use crate::models::{Meter, ProviderSnapshot};
 use crate::util::{timestamp_to_iso, value_number};
 
@@ -56,12 +59,20 @@ fn key_from_auth(value: &Value) -> Option<String> {
         .map(str::to_string)
 }
 
-fn resolve_credential(manual_token: Option<&str>) -> Option<Credential> {
+fn resolve_manual_or_auto(
+    account_id: &str,
+    manual_token: Option<&str>,
+) -> Option<Credential> {
     if let Some(token) = manual_token.map(str::trim).filter(|token| !token.is_empty()) {
         return Some(Credential {
             token: token.to_string(),
             source: "手动令牌".into(),
         });
+    }
+    // Extra accounts only ever use their own stored token; auto-reading the
+    // local auth.json would silently duplicate the default account.
+    if catalog::opencode_account_index(account_id).unwrap_or(0) > 0 {
+        return None;
     }
     if let Some(token) = env_nonempty("OPENCODE_API_KEY") {
         return Some(Credential {
@@ -131,9 +142,14 @@ pub fn parse_meters(body: &Value) -> Option<Vec<Meter>> {
     (!meters.is_empty()).then_some(meters)
 }
 
-pub async fn fetch(client: &Client, manual_token: Option<&str>) -> ProviderSnapshot {
-    let Some(credential) = resolve_credential(manual_token) else {
-        return unconfigured("opencode-go");
+pub async fn fetch_account(
+    client: &Client,
+    account_id: &str,
+    label: Option<&str>,
+    manual_token: Option<&str>,
+) -> ProviderSnapshot {
+    let Some(credential) = resolve_manual_or_auto(account_id, manual_token) else {
+        return unconfigured_instance(account_id, label);
     };
 
     let headers = vec![("Authorization", format!("Bearer {}", credential.token))];
@@ -150,25 +166,39 @@ pub async fn fetch(client: &Client, manual_token: Option<&str>) -> ProviderSnaps
                 ),
                 _ => error.message,
             };
-            return error_snapshot("opencode-go", Some(credential.source), message);
+            let mut snapshot = error_snapshot(account_id, Some(credential.source), message);
+            apply_account_identity(&mut snapshot, label);
+            return snapshot;
         }
     };
 
     match parse_meters(&body) {
-        Some(meters) => ok_snapshot(
-            "opencode-go",
-            Some(credential.source),
-            None,
-            None,
-            meters,
-            &["rolling", "weekly", "monthly"],
-        ),
-        None => error_snapshot(
-            "opencode-go",
-            Some(credential.source),
-            "OpenCode Go 接口未返回可识别的额度窗口",
-        ),
+        Some(meters) => {
+            let mut snapshot = ok_snapshot(
+                account_id,
+                Some(credential.source),
+                None,
+                None,
+                meters,
+                &["rolling", "weekly", "monthly"],
+            );
+            apply_account_identity(&mut snapshot, label);
+            snapshot
+        }
+        None => {
+            let mut snapshot = error_snapshot(
+                account_id,
+                Some(credential.source),
+                "OpenCode Go 接口未返回可识别的额度窗口",
+            );
+            apply_account_identity(&mut snapshot, label);
+            snapshot
+        }
     }
+}
+
+pub async fn fetch(client: &Client, manual_token: Option<&str>) -> ProviderSnapshot {
+    fetch_account(client, catalog::OPENCODE_BASE_ID, None, manual_token).await
 }
 
 #[cfg(test)]
@@ -202,5 +232,15 @@ mod tests {
         });
         assert_eq!(key_from_auth(&auth).as_deref(), Some("go-key"));
         assert!(key_from_auth(&json!({ "opencode": { "type": "api", "key": "x" } })).is_none());
+    }
+
+    #[test]
+    fn extra_accounts_never_fall_back_to_local_auto_login() {
+        assert!(resolve_manual_or_auto("opencode-go-2", None).is_none());
+        let manual = resolve_manual_or_auto("opencode-go-2", Some("  oc_sk_test  "))
+            .expect("manual token should resolve");
+        assert_eq!(manual.token, "oc_sk_test");
+        assert_eq!(manual.source, "手动令牌");
+        assert!(resolve_manual_or_auto(catalog::OPENCODE_BASE_ID, Some("key")).is_some());
     }
 }

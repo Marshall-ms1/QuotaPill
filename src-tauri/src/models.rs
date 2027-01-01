@@ -203,24 +203,32 @@ impl Settings {
         if !matches!(self.hud_edge.as_str(), "left" | "right" | "top" | "bottom") {
             self.hud_edge = "right".into();
         }
-        let hidden_ids = std::mem::take(&mut self.hud_hidden_providers);
-        self.hud_hidden_providers = catalog::PROVIDERS
-            .iter()
-            .filter(|meta| hidden_ids.iter().any(|id| id == meta.id))
-            .map(|meta| meta.id.to_string())
-            .collect();
+        self.hud_hidden_providers =
+            sanitize_provider_ids(std::mem::take(&mut self.hud_hidden_providers));
         self.hud_focus_provider = self
             .hud_focus_provider
             .take()
-            .filter(|id| catalog::is_provider_id(id));
-        let tray_hidden_ids = std::mem::take(&mut self.tray_hidden_providers);
-        self.tray_hidden_providers = catalog::PROVIDERS
-            .iter()
-            .filter(|meta| tray_hidden_ids.iter().any(|id| id == meta.id))
-            .map(|meta| meta.id.to_string())
-            .collect();
+            .and_then(|id| {
+                let base = catalog::base_provider_id(&id).to_string();
+                catalog::is_provider_id(&base).then_some(base)
+            });
+        self.tray_hidden_providers =
+            sanitize_provider_ids(std::mem::take(&mut self.tray_hidden_providers));
         self
     }
+}
+
+/// Visibility settings are per model family. OpenCode account instance ids
+/// collapse to their base provider so hiding OpenCode hides every account.
+fn sanitize_provider_ids(ids: Vec<String>) -> Vec<String> {
+    let mut result: Vec<String> = Vec::new();
+    for id in ids {
+        let base = catalog::base_provider_id(&id);
+        if catalog::is_provider_id(base) && !result.iter().any(|existing| existing == base) {
+            result.push(base.to_string());
+        }
+    }
+    result
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -240,6 +248,14 @@ pub struct SnapshotPayload {
     /// enabled and talking to the app.
     #[serde(default)]
     pub tray_extension_active: bool,
+}
+
+/// Result of adding or updating an extra OpenCode Go account.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenCodeAccountResult {
+    pub account_id: String,
+    pub snapshot: SnapshotPayload,
 }
 
 /// A settings request made from the HUD while the dashboard window is not
@@ -314,15 +330,39 @@ mod tests {
         let settings = Settings {
             tray_hidden_providers: vec![
                 "cursor".into(),
+                "opencode-go-2".into(),
                 "unknown".into(),
                 "cursor".into(),
+                "opencode-go".into(),
                 "deepseek".into(),
             ],
             tray_grouped: false,
             ..Settings::default()
         }
         .sanitized();
-        assert_eq!(settings.tray_hidden_providers, vec!["cursor", "deepseek"]);
+        assert_eq!(
+            settings.tray_hidden_providers,
+            vec!["cursor", "opencode-go", "deepseek"]
+        );
         assert!(!settings.tray_grouped);
+    }
+
+    #[test]
+    fn account_instance_ids_collapse_to_model_visibility_and_focus() {
+        let settings = Settings {
+            hud_hidden_providers: vec!["opencode-go-3".into()],
+            hud_focus_provider: Some("opencode-go-2".into()),
+            ..Settings::default()
+        }
+        .sanitized();
+        assert_eq!(settings.hud_hidden_providers, vec!["opencode-go"]);
+        assert_eq!(settings.hud_focus_provider.as_deref(), Some("opencode-go"));
+
+        let invalid = Settings {
+            hud_focus_provider: Some("opencode-go-9".into()),
+            ..Settings::default()
+        }
+        .sanitized();
+        assert_eq!(invalid.hud_focus_provider, None);
     }
 }

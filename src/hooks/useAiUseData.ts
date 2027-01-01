@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import * as bridge from '../bridge'
-import { PROVIDER_CATALOG } from '../lib/catalog'
+import { PROVIDER_CATALOG, providerBaseId } from '../lib/catalog'
 import { createDemoData } from '../lib/demo'
 import {
   DEFAULT_SETTINGS,
   REFRESH_OPTIONS,
   type AppView,
+  type BaseProviderId,
   type HistoryMap,
   type ProviderId,
   type ProviderSnapshot,
@@ -28,8 +29,18 @@ function sanitizeSettings(input: Settings): Settings {
   )
     ? input.refreshMinutes
     : DEFAULT_SETTINGS.refreshMinutes
-  const hidden = new Set(input.hudHiddenProviders)
-  const knownProviderIds = new Set(PROVIDER_CATALOG.map((meta) => meta.id))
+  const hidden = new Set(
+    (Array.isArray(input.hudHiddenProviders) ? input.hudHiddenProviders : []).map((id) =>
+      providerBaseId(id),
+    ),
+  )
+  const trayHidden = new Set(
+    (Array.isArray(input.trayHiddenProviders) ? input.trayHiddenProviders : []).map((id) =>
+      providerBaseId(id),
+    ),
+  )
+  const knownProviderIds = new Set<string>(PROVIDER_CATALOG.map((meta) => meta.id))
+  const focusBase = input.hudFocusProvider ? providerBaseId(input.hudFocusProvider) : null
   return {
     ...DEFAULT_SETTINGS,
     ...input,
@@ -40,13 +51,13 @@ function sanitizeSettings(input: Settings): Settings {
     hudHiddenProviders: PROVIDER_CATALOG.filter((meta) => hidden.has(meta.id)).map((meta) => meta.id),
     hudCompact: input.hudCompact === true,
     hudGlass: input.hudGlass !== false,
-    trayHiddenProviders: PROVIDER_CATALOG.filter((meta) =>
-      Array.isArray(input.trayHiddenProviders) && input.trayHiddenProviders.includes(meta.id),
-    ).map((meta) => meta.id),
+    trayHiddenProviders: PROVIDER_CATALOG.filter((meta) => trayHidden.has(meta.id)).map(
+      (meta) => meta.id,
+    ),
     trayGrouped: input.trayGrouped !== false,
     hudFocusProvider:
-      input.hudFocusProvider && knownProviderIds.has(input.hudFocusProvider)
-        ? input.hudFocusProvider
+      focusBase && knownProviderIds.has(focusBase)
+        ? (focusBase as BaseProviderId)
         : null,
   }
 }
@@ -91,6 +102,12 @@ export interface AiUseData {
   updateSettings: (patch: Partial<Settings>) => Promise<void>
   saveToken: (providerId: ProviderId, token: string) => Promise<ProviderSnapshot | null>
   clearToken: (providerId: ProviderId) => Promise<ProviderSnapshot | null>
+  saveOpenCodeAccount: (
+    accountId: string | null,
+    label: string,
+    token: string,
+  ) => Promise<ProviderSnapshot | null>
+  removeOpenCodeAccount: (accountId: string) => Promise<void>
   refreshProvider: (providerId: ProviderId) => Promise<void>
   dismissError: () => void
 }
@@ -176,7 +193,7 @@ export function useAiUseData(): AiUseData {
         settings,
         manualTokens: realSnapshot?.manualTokens ?? [],
         refreshedAt: demo.refreshedAt,
-        appVersion: realSnapshot?.appVersion ?? '0.1.20',
+        appVersion: realSnapshot?.appVersion ?? '0.1.21',
         dataDir: realSnapshot?.dataDir ?? '浏览器预览 · 临时数据',
         platform: realSnapshot?.platform ?? 'web',
         trayExtensionActive: realSnapshot?.trayExtensionActive ?? false,
@@ -189,7 +206,7 @@ export function useAiUseData(): AiUseData {
         settings,
         manualTokens: [],
         refreshedAt: null,
-        appVersion: '0.1.20',
+        appVersion: '0.1.21',
         dataDir: '—',
         platform: 'web',
         trayExtensionActive: false,
@@ -293,6 +310,33 @@ export function useAiUseData(): AiUseData {
     [applySnapshot],
   )
 
+  const saveOpenCodeAccount = useCallback(
+    async (accountId: string | null, label: string, token: string) => {
+      if (!bridge.isTauri) {
+        throw new Error('浏览器预览只展示演示数据，真实凭据请在 Tauri 桌面版中保存。')
+      }
+      setError(null)
+      const result = await bridge.saveOpenCodeAccount(accountId, label, token)
+      applySnapshot(result.snapshot)
+      return (
+        result.snapshot.providers.find((provider) => provider.id === result.accountId) ?? null
+      )
+    },
+    [applySnapshot],
+  )
+
+  const removeOpenCodeAccount = useCallback(
+    async (accountId: string) => {
+      if (!bridge.isTauri) {
+        throw new Error('浏览器预览只展示演示数据，真实凭据请在 Tauri 桌面版中管理。')
+      }
+      setError(null)
+      const snapshot = await bridge.removeOpenCodeAccount(accountId)
+      applySnapshot(snapshot)
+    },
+    [applySnapshot],
+  )
+
   return {
     ready,
     view,
@@ -301,7 +345,7 @@ export function useAiUseData(): AiUseData {
     histories: payload?.histories ?? {},
     manualTokens: payload?.manualTokens ?? [],
     refreshedAt: payload?.refreshedAt ?? null,
-    appVersion: payload?.appVersion ?? '0.1.20',
+    appVersion: payload?.appVersion ?? '0.1.21',
     dataDir: payload?.dataDir ?? '—',
     platform: payload?.platform ?? 'web',
     trayExtensionActive: payload?.trayExtensionActive ?? false,
@@ -314,6 +358,8 @@ export function useAiUseData(): AiUseData {
     updateSettings,
     saveToken,
     clearToken,
+    saveOpenCodeAccount,
+    removeOpenCodeAccount,
     refreshProvider,
     dismissError: () => setError(null),
   }
