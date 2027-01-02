@@ -1,1 +1,1 @@
-6dabb0aecafd9ce69f624cd7314be852f79b9e7b3844023461892760d56cbbc8  QuotaPill_0.1.21_amd64.deb
+20e8ed6a75e397b9d4c9f49c4c72d23cfa27fc31aa54fa437cb651201b670c6f  QuotaPill_0.1.22_amd64.deb

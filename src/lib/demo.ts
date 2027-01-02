@@ -276,6 +276,23 @@ export function createDemoData(now: number, tick = 0): DemoData {
   )
   histories['deepseek:balance'] = historyForKey('deepseek:balance', 'balance', 0, deepseekBalance, now)
 
+  add(
+    'codebuddy',
+    'CodeBuddy',
+    '企业版',
+    '示例企业',
+    '本机 CodeBuddy CLI 登录',
+    'monthly',
+    [
+      percentMeter('monthly', '月度积分', 8.95 + drift * 0.35, 23 * DAY, now, 31 * 86400, {
+        used: 268.4,
+        limit: 3000,
+        unit: 'credits',
+      }),
+    ],
+    24,
+  )
+
   return {
     providers,
     histories,

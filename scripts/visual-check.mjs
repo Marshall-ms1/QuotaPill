@@ -66,6 +66,13 @@ try {
   await page.screenshot({ path: path.join(outDir, 'dashboard-full.png'), fullPage: true })
   await page.evaluate(() => document.querySelector('.dashboard-shell')?.classList.remove('is-exporting'))
 
+  const codebuddyCard = page.locator('.provider-card[data-provider="codebuddy"]')
+  await codebuddyCard.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(300)
+  await codebuddyCard.screenshot({ path: path.join(outDir, 'codebuddy-card.png') })
+  await page.locator('.dashboard-scroll').evaluate((node) => node.scrollTo(0, 0))
+  await page.waitForTimeout(250)
+
   const hudItems = page.locator('.hud-floating .hud-item')
   await hudItems.nth(0).hover()
   await page.waitForTimeout(450)
@@ -95,6 +102,15 @@ try {
   await page.waitForSelector('.settings-modal')
   await page.waitForTimeout(350)
   await page.screenshot({ path: path.join(outDir, 'settings-credentials.png') })
+
+  await page.locator('#cred-codebuddy .cred-summary').click()
+  await page.waitForTimeout(300)
+  await page.locator('#cred-codebuddy').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(250)
+  await page.screenshot({ path: path.join(outDir, 'settings-codebuddy.png') })
+  await page.locator('#cred-codebuddy .cred-summary').click()
+  await page.locator('.modal-body').evaluate((node) => node.scrollTo(0, 0))
+  await page.waitForTimeout(200)
 
   await page.locator('#cred-codex .cred-summary').click()
   await page.waitForTimeout(300)

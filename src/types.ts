@@ -5,6 +5,7 @@ export type BaseProviderId =
   | 'copilot'
   | 'opencode-go'
   | 'deepseek'
+  | 'codebuddy'
 
 /** Extra OpenCode Go accounts use ids like `opencode-go-2`. */
 export type OpenCodeAccountId = `opencode-go-${number}`

@@ -68,6 +68,16 @@ export const PROVIDER_CATALOG: ProviderMeta[] = [
     tokenHint: '读取 DEEPSEEK_API_KEY 或手动令牌，用余额接口显示账户可用金额。',
     tokenPlaceholder: 'sk-…',
   },
+  {
+    id: 'codebuddy',
+    name: 'CodeBuddy',
+    accent: '#7C6CFF',
+    hint: '在本机登录 CodeBuddy CLI / IDE，或设置 CODEBUDDY_API_KEY。',
+    envHint: 'CODEBUDDY_API_KEY / CODEBUDDY_AUTH_TOKEN',
+    tokenHint:
+      '自动读取 CodeBuddy CLI 配置和 CodeBuddy IDE 登录态；也可粘贴 API Key（ck_…）或 OAuth 访问令牌。',
+    tokenPlaceholder: 'CodeBuddy API Key 或访问令牌',
+  },
 ]
 
 const catalogById = new Map(PROVIDER_CATALOG.map((meta) => [meta.id, meta]))

@@ -140,6 +140,7 @@ pub fn short_name(provider_id: &str) -> &'static str {
         "copilot" => "Copilot",
         "opencode-go" => "OpenCode",
         "deepseek" => "DeepSeek",
+        "codebuddy" => "CodeBuddy",
         _ => "QuotaPill",
     }
 }
@@ -365,6 +366,7 @@ enum TraySymbol {
     Copilot,
     OpenCode,
     DeepSeek,
+    CodeBuddy,
     Ai,
 }
 
@@ -377,6 +379,7 @@ impl TraySymbol {
             "copilot" => Self::Copilot,
             "opencode-go" => Self::OpenCode,
             "deepseek" => Self::DeepSeek,
+            "codebuddy" => Self::CodeBuddy,
             _ => Self::Ai,
         }
     }
@@ -389,6 +392,7 @@ impl TraySymbol {
             Self::Copilot => COPILOT_MASK,
             Self::OpenCode => OPENCODE_MASK,
             Self::DeepSeek => DEEPSEEK_MASK,
+            Self::CodeBuddy => CODEBUDDY_MASK,
             Self::Ai => AI_MASK,
         }
     }
@@ -400,6 +404,7 @@ const CURSOR_MASK: &[u8] = include_bytes!("../icons/tray/cursor.mask");
 const COPILOT_MASK: &[u8] = include_bytes!("../icons/tray/copilot.mask");
 const OPENCODE_MASK: &[u8] = include_bytes!("../icons/tray/opencode-go.mask");
 const DEEPSEEK_MASK: &[u8] = include_bytes!("../icons/tray/deepseek.mask");
+const CODEBUDDY_MASK: &[u8] = include_bytes!("../icons/tray/codebuddy.mask");
 const AI_MASK: &[u8] = include_bytes!("../icons/tray/ai.mask");
 
 /// Everything needed to paint the miniature HUD ring in the system tray.
@@ -721,6 +726,11 @@ mod tests {
         assert!((codex.percent - 20.0).abs() < 0.001);
         assert_eq!(codex.color, [245, 185, 74]);
         assert_eq!(codex.logo_color, [66, 211, 165]);
+
+        let codebuddy = provider_icon(&percent_provider("codebuddy", "#7C6CFF", 98.0));
+        assert_eq!(codebuddy.symbol, TraySymbol::CodeBuddy);
+        assert!((codebuddy.percent - 98.0).abs() < 0.001);
+        assert_eq!(codebuddy.logo_color, [124, 108, 255]);
     }
 
     #[test]
@@ -852,6 +862,7 @@ mod tests {
         };
         assert_eq!(compact_value(&unknown), "—");
         assert_eq!(short_name("mystery"), "QuotaPill");
+        assert_eq!(short_name("codebuddy"), "CodeBuddy");
     }
 
     #[test]

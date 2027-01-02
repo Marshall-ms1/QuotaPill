@@ -1,6 +1,6 @@
 [package]
 name = "ai-use-hud"
-version = "0.1.21"
+version = "0.1.22"
 description = "QuotaPill — a lightweight Tauri HUD for AI coding quotas"
 authors = ["QuotaPill"]
 edition = "2021"

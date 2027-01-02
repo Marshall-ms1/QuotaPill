@@ -1,6 +1,6 @@
 # QuotaPill · 额度胶囊
 
-QuotaPill 把 Claude Code、Codex、Cursor、GitHub Copilot、OpenCode Go 和 DeepSeek 的剩余额度，
+QuotaPill 把 Claude Code、Codex、Cursor、GitHub Copilot、OpenCode Go、DeepSeek 和 CodeBuddy 的剩余额度，
 收进一条贴在屏幕边缘的圆环 HUD，并可在 GNOME 顶栏合并为一个胶囊；OpenCode Go 支持同时跟踪多个账号。
 
 **Tauri 2 + Rust + React**，本地读取凭据，请求直达官方接口；没有账号体系，没有中转服务器，没有遥测。
@@ -33,6 +33,9 @@ QuotaPill 把 Claude Code、Codex、Cursor、GitHub Copilot、OpenCode Go 和 De
   可在 设置 → 平台凭据 → OpenCode Go 中添加最多 5 个额外账号并分别命名；
   每个账号有独立 API Key 与配色，在 HUD、总览、详情卡、任务栏和 GNOME 环形面板中
   都作为独立条目显示，历史趋势也按账号分开记录。
+- **CodeBuddy 额度**：自动读取本机 CodeBuddy CLI 配置（`~/.codebuddy/settings.json` 的 API Key）、
+  环境变量或 CodeBuddy IDE / CLI 登录态；企业账号显示月度积分总量 / 已用 / 剩余和重置时间，
+  个人账号汇总资源包积分；支持在设置中粘贴 API Key 或 OAuth 访问令牌。当前支持 CodeBuddy 国内版。
 - **详情卡**：展示剩余比例 / 余额、每个额度窗口、消耗速率、预计耗尽时间、
   重置倒计时和 24 小时趋势；支持直接刷新和跳到凭据设置。
 - **拖到任意一边**：拖动 HUD 背景或顶部小握把，松手后自动吸附最近的左 / 右 / 上 / 下边缘；
@@ -53,7 +56,7 @@ QuotaPill 把 Claude Code、Codex、Cursor、GitHub Copilot、OpenCode Go 和 De
   不会再叠加一套 HUD、托盘图标或配额刷新。需要彻底退出时使用托盘菜单的“退出 QuotaPill”。
 - **快速启动**：程序启动时先显示上一次保存的额度快照（`snapshot.json`），各平台刷新在后台进行；
   首次没有缓存时会显示明确的加载界面，而不是空白窗口，刷新完成后再自动填入。
-- **演示模式**：一键切换到 6 个平台（其中 OpenCode Go 演示两个账号）的模拟数据，不请求任何平台接口。
+- **演示模式**：一键切换到 7 个平台（其中 OpenCode Go 演示两个账号，CodeBuddy 演示企业月度积分）的模拟数据，不请求任何平台接口。
 
 ![托盘圆环图标（实际 Rust 渲染结果，放大预览）](docs/screenshots/tray-icons.png)
 
@@ -91,6 +94,12 @@ OpenCode 额外账号（可命名、更换 Key、删除）与添加账号：
 
 ![添加 OpenCode 账号](docs/screenshots/settings-opencode-add.png)
 
+CodeBuddy 额度与凭据（卡片中的“示例企业”为演示数据）：
+
+![CodeBuddy 额度卡片](docs/screenshots/codebuddy-card.png)
+
+![CodeBuddy 凭据设置](docs/screenshots/settings-codebuddy.png)
+
 ## 支持平台与数据来源
 
 | 平台 | 自动读取本机登录 | 环境变量 | 手动令牌 | 读取的额度 |
@@ -101,6 +110,7 @@ OpenCode 额外账号（可命名、更换 Key、删除）与添加账号：
 | GitHub Copilot | GitHub Copilot App / CLI 的 Linux Secret Service 登录（`service=github-copilot-app`）；gh CLI 的 `hosts.yml` 或 `gh auth token`；`github-copilot/apps.json` 与 `hosts.json` | `COPILOT_GITHUB_TOKEN`、`GH_TOKEN`、`GITHUB_TOKEN` | 支持 | Premium 请求 / AI Credits、Chat、Completions |
 | OpenCode Go | `$XDG_DATA_HOME/opencode/auth.json` 或 `~/.local/share/opencode/auth.json`，取 `opencode-go` 密钥（默认账号） | `OPENCODE_API_KEY`、`OPENCODE_AUTH_CONTENT` | 支持 | 5 小时、每周、月度；**支持多账号**：默认账号 + 最多 5 个额外账号（各自 API Key，可命名） |
 | DeepSeek | — | `DEEPSEEK_API_KEY` | 支持 | 账户余额（充值 + 赠送） |
+| CodeBuddy | `~/.codebuddy/settings.json` 的 `env.CODEBUDDY_API_KEY` / `CODEBUDDY_AUTH_TOKEN`；CodeBuddy IDE / CLI 登录态 `~/.local/share/CodeBuddyExtension/Data/Public/auth/Tencent-Cloud.coding-copilot.info`（或 `$CODEBUDDY_CLI_AUTH_FILE`） | `CODEBUDDY_API_KEY`、`CODEBUDDY_AUTH_TOKEN` | 支持 | 企业账号：月度积分总量 / 已用 / 剩余和重置时间；个人账号：资源包积分汇总 |
 
 手动令牌优先于本机自动登录；在设置中“清除手动令牌”后会恢复使用本机凭据。
 
@@ -114,6 +124,10 @@ OpenCode 额外账号（可命名、更换 Key、删除）与添加账号：
 | GitHub Copilot | `GET https://api.github.com/copilot_internal/user` |
 | OpenCode Go | `GET https://opencode.ai/zen/go/v1/usage` |
 | DeepSeek | `GET https://api.deepseek.com/user/balance` |
+| CodeBuddy | `GET https://copilot.tencent.com/v2/accounts`；`POST https://www.codebuddy.cn/v2/billing/meter/get-enterprise-user-usage`（企业） / `POST https://www.codebuddy.cn/v2/billing/meter/get-user-resource`（个人） |
+
+> CodeBuddy 的计费接口是控制台自用的私有接口（非公开文档），当前版本通过本机 CLI API Key 或 OAuth
+> 访问令牌只读调用；若官方调整路径或字段，读取可能暂时失效。
 
 > Cursor 在本机保存的登录令牌可能是 Electron safeStorage 密文。
 > 在 Linux 上，程序会通过 Secret Service（优先 `secret-tool search`，其次 Python `secretstorage`）
@@ -165,7 +179,7 @@ Debian 安装包会把 `ai-use-tray@aiuse.local` 安装到 `/usr/share/gnome-she
 GNOME 50（Wayland）无法在不重启 Shell 的情况下加载新扩展，因此首次启用需要：
 
 ```bash
-# 安装 0.1.21 后，确认扩展已被启用；已经启用过可跳过
+# 安装 0.1.22 后，确认扩展已被启用；已经启用过可跳过
 gnome-extensions enable ai-use-tray@aiuse.local
 # 注销并重新登录一次，让 GNOME Shell 加载扩展；随后启动 QuotaPill
 ```
@@ -182,9 +196,9 @@ gnome-extensions enable ai-use-tray@aiuse.local
 
 | 项目 | 大小 / 占用 |
 | --- | --- |
-| Rust 可执行文件 | **7.67 MiB**（8,044,400 字节） |
-| Debian 安装包（`release/QuotaPill_0.1.21_amd64.deb`） | **4.04 MiB**（4,240,734 字节，dpkg 安装后约 8.0 MiB） |
-| 前端资源（含字体） | 约 1.18 MiB（JS 311 KiB / gzip 96 KiB，CSS 50 KiB / gzip 11 KiB） |
+| Rust 可执行文件 | **7.69 MiB**（8,068,336 字节） |
+| Debian 安装包（`release/QuotaPill_0.1.22_amd64.deb`） | **4.06 MiB**（4,259,462 字节，dpkg 安装后约 8.0 MiB） |
+| 前端资源（含字体） | 约 1.18 MiB（JS 314 KiB / gzip 98 KiB，CSS 50 KiB / gzip 11 KiB） |
 | 仅 HUD 常驻（`--autostart`，总览尚未创建） | 全部进程 **PSS 合计约 157 MiB** |
 | HUD + 总览同时打开 | 全部进程 **PSS 合计约 301 MiB** |
 | 空闲 CPU（HUD + 总览，WebKitGTK 软件渲染） | 初始化完成后约 **0–5%**（修复前约 107%，一个 WebKit 进程持续约 99%） |
@@ -311,12 +325,21 @@ gnome-extensions enable ai-use-tray@aiuse.local
 > 独立条目显示。OpenCode 用量接口不返回账号身份，因此额外账号的区分依赖用户设置的名称；
 > 同一个 Key 重复添加不会被自动识别。账号隐藏 / 任务栏选择仍按模型生效（隐藏 OpenCode 会
 > 同时隐藏它的所有账号）。
+>
+> **v0.1.22 的 CodeBuddy 支持**：新增 CodeBuddy 平台，自动读取本机 CodeBuddy CLI 配置
+> （`~/.codebuddy/settings.json` 的 API Key）、环境变量与 CodeBuddy IDE / CLI 登录态；企业账号读取
+> 月度积分（总量 / 已用 / 剩余和重置时间），个人账号汇总资源包积分。支持在设置中粘贴 API Key 或
+> OAuth 访问令牌；当前支持 CodeBuddy 国内版。额度接口是 CodeBuddy 控制台私有计费接口（非公开文档），
+> 读取为只读，不刷新 OAuth 令牌，也不切换账号。HUD、总览、详情卡、任务栏与 GNOME 环形面板均支持
+> CodeBuddy；演示模式、任务栏模型选择与隐藏平台设置同步纳入该平台。
 
 ## 隐私与安全
 
 - **数据不出本机**：所有额度 HTTP 请求由 Rust 后端直接发往上表中的官方接口，不经过任何中转服务器。
 - **凭据去向**：
   - 自动读取的登录文件与系统钥匙串只读，不写回原应用；
+  - CodeBuddy 读取 `~/.codebuddy/settings.json`、环境变量或 CodeBuddy 登录态；令牌只会发送到
+    `copilot.tencent.com` 与登录文件声明的 CN 计费域名，不会发送到国际站；
   - 手动令牌只写入应用配置目录的 `credentials.json`（Unix 权限 `600`），不会返回给 WebView，
     只会回传“哪些平台使用了手动令牌”的列表；
   - 页面只拿到额度快照、历史序列和设置，拿不到任何完整令牌。
@@ -377,7 +400,9 @@ docs/screenshots/           浏览器预览和真实 Tauri HUD / GNOME 顶栏截
 ### 额度计算说明
 
 - 主要窗口用于圆环：Claude 取 5 小时，Codex 取 primary，Cursor 取 Included，Copilot 优先 Premium 请求，
-  OpenCode Go 取 5 小时 rolling，DeepSeek 显示余额。
+  OpenCode Go 取 5 小时 rolling，DeepSeek 显示余额，CodeBuddy 显示月度积分 / 资源包积分。
+  CodeBuddy 企业账号的 `credit` 是已用量，`limitNum` 是月度总量，剩余 = 总量 - 已用；
+  个人账号汇总各资源包的周期剩余与总量。
 - 消耗速率来自最近最多 6 小时的历史采样；遇到额度重置（已用值下降）或余额充值（余额上升）会切断区间。
   刚装好、历史不足时显示“速率积累中”，不会用猜测值填充。
 - “预计耗尽”会把 ETA 与重置时间比较；ETA 晚于重置时间时显示“重置前不会耗尽”。
@@ -385,14 +410,16 @@ docs/screenshots/           浏览器预览和真实 Tauri HUD / GNOME 顶栏截
 
 ### 测试与验证
 
-- `cargo test`：42 个 Rust 单元测试，覆盖各平台响应解析、GitHub 令牌格式识别、Cursor 加密存储解密，
-  任务栏模型筛选、分组状态与 PNG 图标编码、扩展标记校验，以及 OpenCode 账号 ID 映射 / 标签与配色、
-  账号凭据持久化、数量上限、默认账号保护、历史清理与多账号托盘状态。
+- `cargo test`：49 个 Rust 单元测试，覆盖各平台响应解析、GitHub 令牌格式识别、Cursor 加密存储解密，
+  任务栏模型筛选、分组状态与 PNG 图标编码、扩展标记校验，OpenCode 账号 ID 映射 / 标签与配色、
+  账号凭据持久化、数量上限、默认账号保护、历史清理与多账号托盘状态，以及 CodeBuddy 企业 / 个人
+  额度解析、UTC+8 重置时间、登录态读取与令牌类型识别。
 - `npm run build`：TypeScript 严格检查 + Vite 生产构建。
 - 浏览器端通过 Playwright（系统 Chrome）实际渲染并截图，覆盖 HUD 悬停、详情卡、总览、详情抽屉和设置各页；
   `npm run interaction` 还会断言顶部栏滚动后仍固定在视口顶部、悬停亮出数值、点击打开详情、
   拖到左侧自动吸附并垂直居中、详情抽屉高度、平台屏蔽、默认单个平台时点击展开 / 收起，
-  多 OpenCode 账号卡片、设置中的额外账号与添加面板，以及任务栏模型屏蔽与“合并为一组”开关的持久化等交互。
+  多 OpenCode 账号卡片、设置中的额外账号与添加面板、CodeBuddy 卡片与凭据设置，以及任务栏模型屏蔽与
+  “合并为一组”开关的持久化等交互。
   交互测试还会把 `.dashboard-scroll` 滚动 900px 后断言标题栏仍在窗口顶部。
   同时断言收起状态下圆环中心与 HUD 胶囊中心对齐。
 - 桌面端在 Linux X11 / XWayland 下实机验证了真实 Tauri 窗口：透明 HUD、悬停展开、点击详情、
@@ -468,11 +495,24 @@ docs/screenshots/           浏览器预览和真实 Tauri HUD / GNOME 顶栏截
   真实 Tauri 窗口中验证了多账号仪表盘、设置页“添加并验证 / 保存账号 / 删除账号”以及独立托盘图标与
   分组状态文件；浏览器交互测试新增多 OpenCode 账号卡片、设置账号列表与添加面板断言。
   42 个 Rust 测试、`npm run interaction` 与 `npm run visual` 全部通过；测试过程未输出或保存令牌。
+- v0.1.22 用本机 CodeBuddy CLI 的真实凭据验证：自动从 `~/.codebuddy/settings.json` 读取 API Key，
+  `GET https://copilot.tencent.com/v2/accounts` 识别当前活跃的企业账号，再调用
+  `POST https://www.codebuddy.cn/v2/billing/meter/get-enterprise-user-usage`；接口返回的
+  `credit`（已用）、`limitNum`（总量）与 `cycleResetTime` 被正确映射为剩余比例、已用 / 总量和
+  重置倒计时，且与直接调用接口的计算结果一致。真实 Tauri 进程（隔离的 Xvfb + 私有 D-Bus
+  会话）中验证了 CodeBuddy 总览卡片（企业版、已用 / 总量 credits 与剩余百分比）、侧边 HUD 圆环、
+  `snapshot.json`，以及分组托盘状态文件中的 `shortName=CodeBuddy`、正确百分比与紫色托盘
+  图标；浏览器交互测试新增 CodeBuddy 卡片、详情抽屉与凭据设置断言，并生成 CodeBuddy 卡片与
+  设置截图。企业额度接口为真实请求验证；个人资源包路径按控制台字段实现并
+  由单元测试覆盖（本机当前活跃账号为企业账号，未做真实个人账号请求）。本机 CodeBuddy CLI 当前使用
+  API Key，因此真机验证覆盖的是 API Key 路径；OAuth 访问令牌路径按官方客户端请求头实现，
+  未在本机单独真机验证。
+  49 个 Rust 测试、`npm run interaction` 与 `npm run visual` 全部通过；测试过程未输出或保存令牌。
 
 ## 已知限制
 
-- **只读登录，不刷新令牌**：本工具不会替你调用 OAuth 刷新流程，也不会写回 Claude Code / Codex / Cursor 的登录文件。
-  令牌过期时，打开对应 CLI 重新登录即可。
+- **只读登录，不刷新令牌**：本工具不会替你调用 OAuth 刷新流程，也不会写回 Claude Code / Codex / Cursor /
+  CodeBuddy 的登录文件。令牌过期时，打开对应 CLI 重新登录即可。
 - **网络可达性**：Codex 的 `chatgpt.com` 与 Claude 的用量接口在部分网络环境不可达。
   从终端启动时可以通过 `HTTPS_PROXY` / `HTTP_PROXY` 为 Rust 请求配置代理。
 - **速率是估计值**：依赖本机历史；历史不足、长时间未运行或额度刚重置时会显示“积累中 / 不耗尽”。
@@ -484,6 +524,13 @@ docs/screenshots/           浏览器预览和真实 Tauri HUD / GNOME 顶栏截
   填写各自的 API Key，最多 5 个（合计 6 个）。OpenCode 用量接口不返回账号身份信息，无法自动识别
   同一账号重复添加；HUD / 任务栏的“隐藏平台 / 显示模型”按模型生效，隐藏 OpenCode 会隐藏全部账号。
   删除额外账号会同时删除该账号的本地历史，重新添加同一编号账号不会恢复旧曲线。
+- **CodeBuddy**：当前支持 CodeBuddy 国内版（`codebuddy.cn` / `copilot.tencent.com`）。自动读取本机
+  CodeBuddy CLI 配置、环境变量或 CLI / IDE 登录态；企业账号显示当前活跃的企业月度积分，个人账号
+  汇总资源包积分。企业接口的 `credit` 是已用量，剩余 = `limitNum - credit`。额度接口为控制台私有
+  计费接口，非公开文档，可能随官方客户端更新而变化；读取为只读，不刷新 OAuth 访问令牌，也不切换
+  CodeBuddy 账号。同一账号同时存在企业版与个人版时，只显示 `lastLogin` 指定的当前活跃账号。
+  国际版 WorkBuddy（`workbuddy.ai` / `codebuddy.ai`）暂不支持；自动读取的登录态若声明了非国内域名会被跳过。
+  手动粘贴的令牌无法判断所属站点，会发往国内接口，请勿粘贴国际站令牌。
 - **macOS / Windows**：核心逻辑按跨平台方式编写，但本次只在 Linux 上完成了构建与实机验证；
   Cursor 加密令牌的自动解锁仅 Linux 支持。其余平台如遇路径或打包问题，欢迎提 issue。
 - **Wayland 原生会话**：若没有 XWayland，窗口绝对定位和吸边可能被合成器忽略。
@@ -519,22 +566,25 @@ docs/screenshots/           浏览器预览和真实 Tauri HUD / GNOME 顶栏截
 
   不需要卸载任何系统包；这只影响旧的 `indicator-application` 托盘服务。若不想立即重载扩展，
   也可以在执行前三行后注销并重新登录。
-- 这是 v0.1.21：目前 Claude Code / Codex / Cursor / GitHub Copilot / DeepSeek 各支持一个账号；
-  **OpenCode Go 支持多账号**（默认账号 + 最多 5 个额外账号，各自 API Key 与名称），每个账号在 HUD、
-  总览、详情卡、任务栏与 GNOME 环形面板中独立显示。本版新增 OpenCode 账号管理界面、账号级凭据与
-  历史隔离，并让任务栏 / HUD 的模型隐藏对 OpenCode 全部账号生效。
-  同时保留 v0.1.20 的 QuotaPill 品牌与启动器、v0.1.19 的任务栏模型选择、合并胶囊与环形额度面板、
-  v0.1.18 的毛玻璃 HUD、v0.1.17 的 Copilot 系统钥匙串自动登录与令牌回退、v0.1.16 的悬停收起兜底、
-  v0.1.15 的固定窗口与点击穿透（点击打开、关闭或切换详情不再移动、缩放或隐藏窗口）、
-  v0.1.12 的原子窗口几何、v0.1.11 的胶囊圆角、v0.1.10 的圆环水平居中和 v0.1.13–14 的回退过渡修复。
-  固定标题栏 + 独立滚动区、启动快照、单实例保护、多平台托盘、侧边栏显示控制、
-  单平台 / 整列模式、整屏居中和 v0.1.1 的软件渲染性能修复继续保留。
+- 这是 v0.1.22：新增 **CodeBuddy** 平台（自动读取本机 CLI / IDE 登录，显示企业月度积分或个人资源包积分，
+  支持手动 API Key / 访问令牌）。目前 Claude Code / Codex / Cursor / GitHub Copilot / DeepSeek / CodeBuddy
+  各支持一个账号；**OpenCode Go 支持多账号**（默认账号 + 最多 5 个额外账号，各自 API Key 与名称），
+  每个账号在 HUD、总览、详情卡、任务栏与 GNOME 环形面板中独立显示。本版新增 CodeBuddy 品牌图标、
+  托盘遮罩、真实额度读取、演示数据、凭据设置、交互断言与截图。
+  同时保留 v0.1.21 的 OpenCode 账号管理界面、账号级凭据与历史隔离，以及 v0.1.20 的 QuotaPill 品牌与启动器、
+  v0.1.19 的任务栏模型选择、合并胶囊与环形额度面板、v0.1.18 的毛玻璃 HUD、v0.1.17 的 Copilot
+  系统钥匙串自动登录与令牌回退、v0.1.16 的悬停收起兜底、v0.1.15 的固定窗口与点击穿透
+  （点击打开、关闭或切换详情不再移动、缩放或隐藏窗口）、v0.1.12 的原子窗口几何、v0.1.11 的胶囊圆角、
+  v0.1.10 的圆环水平居中和 v0.1.13–14 的回退过渡修复。固定标题栏 + 独立滚动区、启动快照、单实例保护、
+  多平台托盘、侧边栏显示控制、单平台 / 整列模式、整屏居中和 v0.1.1 的软件渲染性能修复继续保留。
 
 ## 参考与许可
 
 - 视觉方向参考了用户提供的 [Agent HUD 小红书视频](https://xhslink.com/o/6d3VdYHFMOd) 及其开源项目
   [jazzenchen/agent-hud-open](https://github.com/jazzenchen/agent-hud-open)：屏幕边缘圆环条、悬停展开数值、点击查看详情。
   本项目为独立实现，未复制该项目代码。
-- 平台品牌图形来自 [Simple Icons](https://simpleicons.org/)（CC0 1.0）；OpenAI 图形取自 Simple Icons 11.15.0。
+- 除 CodeBuddy 外，平台品牌图形来自 [Simple Icons](https://simpleicons.org/)（CC0 1.0）；OpenAI 图形取自 Simple Icons 11.15.0。
+- CodeBuddy 图形取自 CodeBuddy 官方客户端资源（`@tencent-ai/codebuddy-code` 的 PWA 图标），仅用于标识对应平台。
+- CodeBuddy 额度接口与字段参考了社区公开研究：[ClaudeBar](https://github.com/tddworks/ClaudeBar/blob/main/docs/providers/codebuddy/design.md)、[modelmux](https://github.com/bluechonk/modelmux/blob/main/docs/channels/codebuddycn/PROTOCOL.md)；该接口是腾讯控制台私有计费接口，并非官方公开 API。
 - 界面字体为 [Inter](https://rsms.me/inter/)（SIL Open Font License 1.1），通过 `@fontsource-variable/inter` 打包。
 - 图标由 `scripts/make-icon.py` 使用 Pillow 生成。

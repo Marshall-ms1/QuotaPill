@@ -120,8 +120,8 @@ export function Dashboard({ data, onOpenSettings }: DashboardProps) {
               <span className="gradient-text">一眼看清。</span>
             </h1>
             <p className="hero-lead">
-              把 Claude Code、Codex、Cursor、GitHub Copilot、OpenCode Go 和 DeepSeek
-              的剩余额度，收进一条贴在屏幕边缘的圆环 HUD。本地读取，直达官方接口。
+              把 Claude Code、Codex、Cursor、GitHub Copilot、OpenCode Go、DeepSeek 和
+              CodeBuddy 的剩余额度，收进一条贴在屏幕边缘的圆环 HUD。本地读取，直达官方接口。
             </p>
             <div className="hero-actions">
               <button className="button primary" onClick={() => onOpenSettings()} type="button">
@@ -235,8 +235,8 @@ export function Dashboard({ data, onOpenSettings }: DashboardProps) {
               <div className="eyebrow">FIRST RUN</div>
               <h2>连接你的第一个平台</h2>
               <p>
-                本机会自动读取 Claude Code、Codex、Cursor、OpenCode Go 和 GitHub CLI
-                的登录状态，也可以手动粘贴一枚令牌。凭据不会离开这台电脑。
+                本机会自动读取 Claude Code、Codex、Cursor、OpenCode Go、GitHub CLI 和
+                CodeBuddy 的登录状态，也可以手动粘贴一枚令牌。凭据不会离开这台电脑。
               </p>
             </div>
             <div className="empty-callout-actions">

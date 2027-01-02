@@ -8,7 +8,8 @@ const branches = {}
 for (const match of source.matchAll(/^\s*"([a-z0-9-]+)":\s*"([^"]+)",$/gm)) {
   branches[match[1]] = match[2]
 }
-const wanted = ['claude', 'codex', 'cursor', 'copilot', 'opencode-go', 'deepseek']
+const wanted = ['claude', 'codex', 'cursor', 'copilot', 'opencode-go', 'deepseek', 'codebuddy']
+const evenOdd = new Set(['codebuddy'])
 const outDir = path.join(root, 'src-tauri/icons/tray')
 fs.mkdirSync(outDir, { recursive: true })
 
@@ -21,7 +22,7 @@ const page = await browser.newPage()
 for (const id of wanted) {
   const pathData = branches[id]
   if (!pathData) throw new Error(`missing brand path: ${id}`)
-  const bytes = await page.evaluate((d) => {
+  const bytes = await page.evaluate(({ d, fillRule }) => {
     const canvas = document.createElement('canvas')
     canvas.width = 64
     canvas.height = 64
@@ -33,13 +34,13 @@ for (const id of wanted) {
     ctx.translate((64 - box) / 2, (64 - box) / 2)
     ctx.scale(scale, scale)
     ctx.fillStyle = '#ffffff'
-    ctx.fill(new Path2D(d))
+    ctx.fill(new Path2D(d), fillRule)
     ctx.restore()
     const data = ctx.getImageData(0, 0, 64, 64).data
     const alpha = []
     for (let i = 3; i < data.length; i += 4) alpha.push(data[i])
     return alpha
-  }, pathData)
+  }, { d: pathData, fillRule: evenOdd.has(id) ? 'evenodd' : 'nonzero' })
   const buffer = Buffer.from(bytes)
   if (buffer.length !== 64 * 64) throw new Error(`unexpected mask length for ${id}`)
   fs.writeFileSync(path.join(outDir, `${id}.mask`), buffer)

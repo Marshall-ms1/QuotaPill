@@ -55,6 +55,11 @@ try {
     1,
     'the dashboard should show the second OpenCode account as its own card',
   )
+  assert.equal(
+    await page.locator('.provider-card[data-provider="codebuddy"]').count(),
+    1,
+    'the dashboard should show the CodeBuddy card',
+  )
 
   assert.equal(
     await page.locator('.hud-floating .hud-frame.is-glass').count(),
@@ -130,6 +135,18 @@ try {
   await page.waitForSelector('.provider-drawer')
   assert(await page.locator('.provider-drawer').evaluate((node) => node.getBoundingClientRect().height < 900))
   await page.keyboard.press('Escape')
+  await page.waitForTimeout(250)
+
+  await page.locator('.provider-card[data-provider="codebuddy"]').click()
+  await page.waitForSelector('.provider-drawer')
+  const codebuddyDrawer = await page.locator('.provider-drawer').innerText()
+  assert(codebuddyDrawer.includes('CodeBuddy'), 'the CodeBuddy detail drawer should show its name')
+  assert(
+    codebuddyDrawer.includes('月度积分'),
+    'the CodeBuddy detail drawer should show its monthly credits window',
+  )
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(250)
 
   await page.evaluate(() => {
     const key = 'ai-use-local-settings-v1'
@@ -140,7 +157,7 @@ try {
         ...stored,
         hudCompact: true,
         hudFocusProvider: 'cursor',
-        hudHiddenProviders: ['claude', 'codex', 'copilot', 'deepseek'],
+        hudHiddenProviders: ['claude', 'codex', 'copilot', 'deepseek', 'codebuddy'],
         showDisconnected: false,
         hudGlass: false,
       }),
@@ -194,6 +211,20 @@ try {
     1,
     'settings should list extra OpenCode accounts individually',
   )
+  assert.equal(
+    await page.locator('#cred-codebuddy').count(),
+    1,
+    'settings should list CodeBuddy credentials',
+  )
+  await page.locator('#cred-codebuddy .cred-summary').click()
+  await page.waitForTimeout(250)
+  assert.equal(
+    await page.locator('#token-codebuddy').count(),
+    1,
+    'CodeBuddy credentials should expose a manual token field',
+  )
+  await page.locator('#cred-codebuddy .cred-summary').click()
+  await page.waitForTimeout(150)
   await page.locator('#cred-opencode-go .cred-summary').click()
   await page.waitForTimeout(250)
   assert.equal(
@@ -215,7 +246,7 @@ try {
   const trayRow = page.locator('.pref-row', { hasText: '在任务栏显示的模型' })
   assert.equal(
     await trayRow.locator('.provider-pills button').count(),
-    6,
+    7,
     'taskbar settings should list every model',
   )
   await trayRow.locator('button', { hasText: 'Copilot' }).click()
@@ -247,7 +278,7 @@ try {
   assert.equal(storedTray.trayGrouped, true, 'grouping should turn back on')
 
   console.log(
-    'interaction check passed: hover, detail, drag-snap center, drawer, compact column, provider mask, OpenCode accounts, taskbar settings',
+    'interaction check passed: hover, detail, drag-snap center, drawer, compact column, provider mask, OpenCode accounts, CodeBuddy, taskbar settings',
   )
 } catch (error) {
   console.error(error)

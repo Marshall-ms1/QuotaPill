@@ -4,7 +4,7 @@ use futures::future::join_all;
 
 use crate::catalog;
 use crate::models::{ProviderSnapshot, SnapshotPayload};
-use crate::providers::{self, claude, codex, copilot, cursor, deepseek, opencode_go};
+use crate::providers::{self, claude, codebuddy, codex, copilot, cursor, deepseek, opencode_go};
 use crate::state::AppState;
 
 async fn fetch_provider(
@@ -20,6 +20,7 @@ async fn fetch_provider(
         "copilot" => copilot::fetch(client, manual).await,
         "opencode-go" => opencode_go::fetch_account(client, id, label, manual).await,
         "deepseek" => deepseek::fetch(client, manual).await,
+        "codebuddy" => codebuddy::fetch(client, manual).await,
         _ => providers::error_snapshot(id, None, "未知平台"),
     }
 }

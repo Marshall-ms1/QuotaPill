@@ -1,7 +1,7 @@
 {
   "name": "ai-use-hud",
   "productName": "QuotaPill",
-  "version": "0.1.21",
+  "version": "0.1.22",
   "description": "QuotaPill — a lightweight Tauri HUD that keeps AI coding quotas at the edge of your screen.",
   "private": true,
   "type": "module",

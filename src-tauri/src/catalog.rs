@@ -19,7 +19,7 @@ const OPENCODE_EXTRA_ACCENTS: [&str; MAX_OPENCODE_ACCOUNTS] = [
     "#A3E635",
 ];
 
-pub const PROVIDERS: [ProviderMeta; 6] = [
+pub const PROVIDERS: [ProviderMeta; 7] = [
     ProviderMeta {
         id: "claude",
         name: "Claude Code",
@@ -55,6 +55,12 @@ pub const PROVIDERS: [ProviderMeta; 6] = [
         name: "DeepSeek",
         accent: "#6C93FF",
         hint: "设置 DEEPSEEK_API_KEY，或在设置中粘贴 DeepSeek API Key。",
+    },
+    ProviderMeta {
+        id: "codebuddy",
+        name: "CodeBuddy",
+        accent: "#7C6CFF",
+        hint: "在本机登录 CodeBuddy CLI / IDE，或设置 CODEBUDDY_API_KEY。",
     },
 ];
 
@@ -235,7 +241,8 @@ mod tests {
                 "opencode-go",
                 "opencode-go-2",
                 "opencode-go-3",
-                "deepseek"
+                "deepseek",
+                "codebuddy"
             ]
         );
         assert_eq!(all_provider_instance_ids().len(), PROVIDERS.len() + MAX_OPENCODE_ACCOUNTS - 1);

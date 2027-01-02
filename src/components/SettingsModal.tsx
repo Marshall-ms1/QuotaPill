@@ -63,6 +63,7 @@ const PROVIDER_SHORT_NAMES: Record<BaseProviderId, string> = {
   copilot: 'Copilot',
   'opencode-go': 'OpenCode',
   deepseek: 'DeepSeek',
+  codebuddy: 'CodeBuddy',
 }
 
 function errorText(error: unknown): string {
@@ -1188,7 +1189,8 @@ export function SettingsModal({ data, initialProviderId, onClose }: SettingsModa
                     <div>
                       <strong>自动读取本机已有登录</strong>
                       <span>
-                        Claude Code、Codex、Cursor、GitHub CLI、OpenCode Go 的登录文件只在本机以只读方式解析。
+                        Claude Code、Codex、Cursor、GitHub CLI、OpenCode Go、CodeBuddy
+                        的登录文件（或 CLI 配置）只在本机以只读方式解析。
                       </span>
                     </div>
                   </li>
